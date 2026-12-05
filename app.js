@@ -28,11 +28,30 @@
     return el ? el.value.trim() : "+92-300-5550192";
   }
 
+  function appendLocalChatError(message) {
+    const thread = document.getElementById("chat-thread");
+    const box = document.getElementById("bot-reply-text");
+    if (box) box.textContent = message;
+    if (thread) {
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble bot";
+      bubble.innerHTML = `<span class="chat-meta">SYSTEM ERROR</span><span>${escapeHtml(message)}</span>`;
+      thread.appendChild(bubble);
+      thread.scrollTop = thread.scrollHeight;
+    }
+  }
+
   async function refreshState() {
-    const res = await fetch("/api/state");
-    if (res.ok) {
-      state.data = await res.json();
-      renderAll();
+    try {
+      const res = await fetch("/api/state");
+      if (res.ok) {
+        state.data = await res.json();
+        renderAll();
+      } else {
+        appendLocalChatError(`Backend returned HTTP ${res.status}.`);
+      }
+    } catch (err) {
+      appendLocalChatError("Backend server is not reachable. Start FastAPI with: .venv/bin/uvicorn server:app --port 8000 and open http://127.0.0.1:8000");
     }
   }
 
@@ -64,22 +83,42 @@
   async function sendTextMessage(text) {
     const phone = getActivePhone();
     const is_update = Boolean(document.getElementById("is-update-check")?.checked);
+    const box = document.getElementById("bot-reply-text");
+    const thread = document.getElementById("chat-thread");
     if (!text) return;
 
-    const res = await fetch("/api/message", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, text, is_update })
-    });
-    if (res.ok) {
-      const json = await res.json();
-      state.data = json.state;
-      showBotReply(json);
-      renderAll();
-    } else {
-      const errText = await res.text();
-      const box = document.getElementById("bot-reply-text");
-      if (box) box.textContent = `Error (${res.status}): ${errText}`;
+    if (thread) {
+      const userBubble = document.createElement("div");
+      userBubble.className = "chat-bubble user";
+      userBubble.innerHTML = `<span class="chat-meta">CUSTOMER (TEXT) · SENDING...</span><span>${escapeHtml(text)}</span>`;
+      thread.appendChild(userBubble);
+      thread.scrollTop = thread.scrollHeight;
+    }
+    if (box) box.textContent = "Processing order message...";
+
+    try {
+      const res = await fetch("/api/message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, text, is_update })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        state.data = json.state;
+        showBotReply(json);
+        renderAll();
+      } else {
+        let errMsg = `Error (${res.status})`;
+        try {
+          const errJson = await res.json();
+          errMsg = errJson.detail || errMsg;
+        } catch (_) {
+          errMsg = await res.text();
+        }
+        appendLocalChatError(errMsg);
+      }
+    } catch (err) {
+      appendLocalChatError("Cannot reach backend (/api/message). Start the server (.venv/bin/uvicorn server:app --port 8000) and open http://127.0.0.1:8000");
     }
   }
 
@@ -409,15 +448,28 @@
     const tbody = document.getElementById("trace-body");
     if (!tbody) return;
     tbody.innerHTML = "";
-    (state.data.trace_calls || []).forEach((t) => {
+    (state.data.trace_calls || []).slice().reverse().forEach((t) => {
+      const stepsHtml = (t.pipelineSteps || [])
+        .map((s) => `<code>${escapeHtml(s)}</code>`)
+        .join(" ");
+      const flagsHtml = (t.riskFlags || [])
+        .map((f) => `<span class="badge warn">${escapeHtml(f)}</span>`)
+        .join(" ");
+      const jsonData = t.extractedJson ? JSON.stringify(t.extractedJson, null, 2) : (t.fullOutput || t.outputPreview || "");
+      const detailsHtml = jsonData
+        ? `<details style="margin-top:4px;"><summary class="muted" style="cursor:pointer;">Inspect Full JSON / Output</summary><pre style="white-space:pre-wrap;font-size:0.75rem;color:#cbd5e1;margin-top:4px;">${escapeHtml(jsonData)}</pre></details>`
+        : "";
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>#${t.callNumber}</td>
+        <td>#${t.callNumber}${t.timestamp ? `<div class="muted" style="font-size:0.7rem;">${escapeHtml(t.timestamp)}</div>` : ""}</td>
         <td><code>${escapeHtml(t.model)}</code></td>
         <td><code>${escapeHtml(t.area)}</code></td>
         <td>
           <div><strong>In:</strong> ${escapeHtml(t.inputPreview)}</div>
           <div class="muted"><strong>Out:</strong> <code>${escapeHtml(t.outputPreview)}</code></div>
+          ${stepsHtml ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">${stepsHtml}</div>` : ""}
+          ${flagsHtml ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">${flagsHtml}</div>` : ""}
+          ${detailsHtml}
         </td>
         <td><strong>${t.totalTokens}</strong> <span class="muted">(${t.inputTokens} / ${t.outputTokens})</span></td>
       `;

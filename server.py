@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fpdf import FPDF
 from pydantic import BaseModel
@@ -69,14 +69,17 @@ def reset_state():
 
 @app.post("/api/message")
 def handle_text_message(payload: TextMessagePayload):
-    result = engine.process_incoming_message(
-        STATE,
-        phone=payload.phone,
-        raw_text=payload.text,
-        is_update=payload.is_update,
-        input_modality="text",
-    )
-    return {"result": result, "state": STATE}
+    try:
+        result = engine.process_incoming_message(
+            STATE,
+            phone=payload.phone,
+            raw_text=payload.text,
+            is_update=payload.is_update,
+            input_modality="text",
+        )
+        return {"result": result, "state": STATE}
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
 @app.post("/api/voice")
@@ -99,6 +102,8 @@ async def handle_voice_note(
             input_modality="voice",
         )
         return {"transcript": transcript, "result": result, "state": STATE}
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 
@@ -123,6 +128,8 @@ async def handle_image_note(
             input_modality="image",
         )
         return {"ocr_text": ocr_text, "result": result, "state": STATE}
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 

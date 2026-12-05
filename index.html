@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <div class="aurora aurora-purple"></div>
@@ -50,32 +50,34 @@
         </div>
       </div>
 
-      <div id="chat-thread" class="chat-thread">
-        <div class="chat-bubble bot">
-          <span class="chat-meta">BOT · READY</span>
-          <span>Assalam-o-Alaikum! Send your kiryana order in Urdu, Roman Urdu, or English (text, voice note, or photo).</span>
+      <div class="chat-widget">
+        <div class="chat-topbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="chip-label" for="phone-input">CUSTOMER PHONE</label>
+            <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:170px;" />
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" class="muted">
+              <input id="is-update-check" type="checkbox" />
+              <span>Live Update Call</span>
+            </label>
+          </div>
         </div>
+
+        <div id="chat-thread" class="chat-thread">
+          <div class="chat-bubble bot">
+            <span class="chat-meta">BOT · READY</span>
+            <span>Assalam-o-Alaikum! Type your kiryana order below in Urdu, Roman Urdu, or English (or upload a voice note / handwritten photo).</span>
+          </div>
+        </div>
+
+        <div id="quick-replies-bar" class="quick-replies" style="padding:0 14px 10px;"></div>
+
+        <form id="msg-form" class="chat-composer">
+          <input id="text-input" class="chat-input" type="text" autocomplete="off" placeholder="Type a message to chat with the bot (e.g. 2 kg chawal, dedh dozen anday)..." />
+          <button class="tab-btn active" type="submit" style="white-space:nowrap;">Send Message</button>
+        </form>
       </div>
-
-      <div id="quick-replies-bar" class="quick-replies"></div>
-
-      <form id="msg-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;">
-        <div>
-          <label class="chip-label" for="phone-input">CUSTOMER PHONE</label>
-          <input id="phone-input" type="text" value="+92-300-5550192" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
-        </div>
-        <div style="grid-column:span 2;min-width:240px;">
-          <label class="chip-label" for="text-input">MESSAGE / CLARIFICATION / EDIT / COMPLAINT</label>
-          <input id="text-input" type="text" placeholder="2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;padding-bottom:8px;">
-          <input id="is-update-check" type="checkbox" />
-          <label for="is-update-check" class="muted" style="cursor:pointer;">Live Update Call</label>
-        </div>
-        <div>
-          <button class="tab-btn active" type="submit" style="width:100%;">Send Message</button>
-        </div>
-      </form>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px;">
         <div class="item-box">
@@ -132,8 +134,8 @@
     <section class="panel dc-card trace-panel">
       <div class="panel-head">
         <div>
-          <h2>Model Execution Trace</h2>
-          <p class="panel-sub">Numbered calls with model-reported token usage</p>
+          <h2>Model & Pipeline Execution Trace</h2>
+          <p class="panel-sub">Pipeline steps, extracted JSON, risk flags & model-reported token usage</p>
         </div>
         <span class="badge info">Exact Reported Tokens</span>
       </div>
@@ -154,6 +156,6 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

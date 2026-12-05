@@ -13,10 +13,28 @@ CATALOG_PATH = BASE_DIR / "catalog.json"
 CUSTOMERS_PATH = BASE_DIR / "customers.json"
 STATE_PATH = BASE_DIR / "runtime_state.json"
 
-PRIMARY_MODEL = "openai/gpt-oss-20b"
-FALLBACK_MODEL = "qwen/qwen3.8-27b"
-WHISPER_MODEL = "whisper-large-v3-turbo"
-VISION_MODEL = "qwen/qwen3.8-27b"
+
+def _load_dotenv(env_path: Path) -> None:
+    """Load key=value pairs from .env into os.environ without external dependencies."""
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, val)
+
+
+_load_dotenv(BASE_DIR / ".env")
+
+PRIMARY_MODEL = os.getenv("PRIMARY_MODEL", "openai/gpt-oss-20b")
+FALLBACK_MODEL = os.getenv("FALLBACK_MODEL", "openai/gpt-oss-120b")
+WHISPER_MODEL = os.getenv("WHISPER_MODEL", "whisper-large-v3-turbo")
+VISION_MODEL = os.getenv("VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
 IMAGE_MIME_TYPES = {
     "jpg": "image/jpeg",
@@ -176,6 +194,9 @@ def _record_trace(
     output_preview: str,
     usage: Any,
     is_update: bool = False,
+    pipeline_steps: Optional[List[str]] = None,
+    extracted_json: Optional[Dict[str, Any]] = None,
+    risk_flags: Optional[List[str]] = None,
 ) -> None:
     in_tok = getattr(usage, "prompt_tokens", 0) or 0
     out_tok = getattr(usage, "completion_tokens", 0) or 0
@@ -183,6 +204,7 @@ def _record_trace(
 
     entry = {
         "callNumber": len(state["trace_calls"]) + 1,
+        "timestamp": datetime.now().strftime("%H:%M:%S"),
         "model": model,
         "area": area,
         "inputTokens": in_tok,
@@ -190,6 +212,10 @@ def _record_trace(
         "totalTokens": tot_tok,
         "inputPreview": input_preview[:140],
         "outputPreview": output_preview[:160],
+        "fullOutput": output_preview,
+        "pipelineSteps": pipeline_steps or [],
+        "extractedJson": extracted_json,
+        "riskFlags": risk_flags or [],
     }
     state["trace_calls"].append(entry)
     state["full_run_tokens"] += tot_tok
@@ -1029,7 +1055,9 @@ def _resolve_pending_clarification(
 
     if ptype == "substitute_offer":
         pending_store.pop(phone, None)
-        if reply_clean in AFFIRMATIVE_REPLIES or "tarang" in lower_text or pending.get("alt_name", "").lower().split()[0] in lower_text:
+        if reply_clean in AFFIRMATIVE_REPLIES or (
+            pending.get("alt_name") and pending["alt_name"].lower().split()[0] in lower_text
+        ):
             target["approved_sku"] = pending["alt_sku"]
             target["brand"] = pending["alt_name"]
             target["substitute_note"] = f"Substituted {pending['original_name']} -> {pending['alt_name']}"
@@ -1171,6 +1199,32 @@ def process_incoming_message(
         now_ts=now_ts,
         input_modality=input_modality,
     )
+
+    pipeline_info = res.get("pipeline") or {}
+    steps_taken = [f"ingest:{input_modality}", f"lang:{(pipeline_info.get('language_detection') or {}).get('primary', 'unknown')}"]
+    if pipeline_info.get("structured_extraction"):
+        steps_taken.append("structured_json_extraction")
+    steps_taken.append(f"outcome:{res.get('status', 'unknown')}")
+
+    flags: List[str] = []
+    if res.get("flagged") and res["flagged"].get("status"):
+        flags.append(res["flagged"]["status"])
+    if res.get("decision") and res["decision"].get("type"):
+        flags.append(res["decision"]["type"])
+
+    _record_trace(
+        state,
+        model="deterministic-pipeline",
+        area="pipeline_audit",
+        input_preview=clean_text,
+        output_preview=_format_bot_chat_text(res),
+        usage=None,
+        is_update=is_update,
+        pipeline_steps=steps_taken,
+        extracted_json=pipeline_info.get("structured_extraction"),
+        risk_flags=flags,
+    )
+
     _append_chat_history(
         state,
         phone,

@@ -13,7 +13,8 @@
       "price": 320,
       "bulk_min_qty": 10,
       "bulk_price": 300,
-      "stock": 45
+      "stock": 45,
+      "category": "rice"
     },
     {
       "sku": "RICE-02",
@@ -27,7 +28,8 @@
       "price": 270,
       "bulk_min_qty": 10,
       "bulk_price": 255,
-      "stock": 30
+      "stock": 30,
+      "category": "rice"
     },
     {
       "sku": "MILK-01",
@@ -42,7 +44,8 @@
       "price": 290,
       "bulk_min_qty": 12,
       "bulk_price": 280,
-      "stock": 0
+      "stock": 0,
+      "category": "milk"
     },
     {
       "sku": "MILK-02",
@@ -57,7 +60,8 @@
       "price": 270,
       "bulk_min_qty": 12,
       "bulk_price": 260,
-      "stock": 24
+      "stock": 24,
+      "category": "milk"
     },
     {
       "sku": "EGG-01",
@@ -75,7 +79,8 @@
       "piece_price": 30,
       "bulk_min_qty": null,
       "bulk_price": null,
-      "stock": 15
+      "stock": 15,
+      "category": "eggs"
     },
     {
       "sku": "SUG-01",
@@ -89,7 +94,25 @@
       "price": 155,
       "bulk_min_qty": 25,
       "bulk_price": 148,
-      "stock": 120
+      "stock": 120,
+      "category": "sugar"
+    },
+    {
+      "sku": "RICE-03",
+      "category": "rice",
+      "name": "Broken Rice (Tota)",
+      "aliases": [
+        "chawal",
+        "broken",
+        "tota",
+        "broken rice",
+        "rice"
+      ],
+      "unit": "kg",
+      "price": 190,
+      "bulk_min_qty": 10,
+      "bulk_price": 175,
+      "stock": 50
     }
   ],
   "customers": {
@@ -283,15 +306,120 @@
       "totalTokens": 785,
       "inputPreview": "Modality: text | Detected Language: roman_urdu (roman_urdu) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"househol",
       "outputPreview": "{\"detected_language\":\"roman_urdu\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"kalay\",\"quantity\":2,\"unit\":\"kg\",\"brand\":\"\",\"confidence\":0.8,\"raw_p"
+    },
+    {
+      "callNumber": 7,
+      "timestamp": "14:04:39",
+      "model": "openai/gpt-oss-120b",
+      "area": "extraction",
+      "inputTokens": 477,
+      "outputTokens": 368,
+      "totalTokens": 845,
+      "inputPreview": "Modality: text | Detected Language: mixed (roman_urdu, english) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"hous",
+      "outputPreview": "{\"detected_language\":\"mixed\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"milk\",\"quantity\":5,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.92,\"raw_phra",
+      "fullOutput": "{\"detected_language\":\"mixed\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"milk\",\"quantity\":5,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.92,\"raw_phrase\":\"5 kg milk\",\"use_last_brand\":false}],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shift\":null}}",
+      "pipelineSteps": [],
+      "extractedJson": null,
+      "riskFlags": []
+    },
+    {
+      "callNumber": 8,
+      "timestamp": "14:04:39",
+      "model": "deterministic-pipeline",
+      "area": "pipeline_audit",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "inputPreview": "hi i want to order for the 5 kg milk",
+      "outputPreview": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
+      "fullOutput": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
+      "pipelineSteps": [
+        "ingest:text",
+        "lang:mixed",
+        "structured_json_extraction",
+        "outcome:needs_clarification"
+      ],
+      "extractedJson": {
+        "detected_language": "mixed",
+        "languages_detected": [
+          "roman_urdu",
+          "english"
+        ],
+        "intent": "new_order",
+        "same_as_last": false,
+        "items": [
+          {
+            "item": "milk",
+            "quantity": 5,
+            "unit": "kg",
+            "brand": null,
+            "confidence": 0.92,
+            "raw_phrase": "5 kg milk",
+            "use_last_brand": false
+          }
+        ],
+        "edit_action": {
+          "remove_items": [],
+          "set_quantities": [],
+          "delivery_shift": null
+        }
+      },
+      "riskFlags": []
     }
   ],
   "recent_fingerprints": [
     {
-      "key": "+92-300-5550192::mjay 2 kilo kalay zarorat hain",
-      "ts": 1796459370.275807
+      "key": "+92-300-5550192::hi i want to order for the 5 kg milk",
+      "ts": 1796461477.357106
     }
   ],
-  "full_run_tokens": 4005,
+  "full_run_tokens": 4850,
   "latest_update_tokens": 0,
-  "order_counter": 103
+  "order_counter": 103,
+  "pending_clarifications": {
+    "+92-300-5550192": {
+      "type": "substitute_offer",
+      "item_idx": 0,
+      "original_name": "Olper's Milk (1L Pack)",
+      "alt_sku": "MILK-02",
+      "alt_name": "Tarang Tea Whitener (1L)",
+      "substitute_note": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
+      "draft_items": [
+        {
+          "item": "milk",
+          "quantity": 5,
+          "unit": "kg",
+          "brand": null,
+          "confidence": 0.92,
+          "raw_phrase": "5 kg milk",
+          "use_last_brand": false
+        }
+      ],
+      "modality": "text",
+      "detected_language": "mixed"
+    }
+  },
+  "chat_history": {
+    "+92-300-5550192": [
+      {
+        "role": "user",
+        "text": "hi i want to order for the 5 kg milk",
+        "status": null,
+        "quick_replies": [],
+        "modality": "text",
+        "timestamp": "14:04:37"
+      },
+      {
+        "role": "bot",
+        "text": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
+        "status": "needs_clarification",
+        "quick_replies": [
+          "OK",
+          "No, skip it"
+        ],
+        "modality": "text",
+        "timestamp": "14:04:39"
+      }
+    ]
+  }
 }
