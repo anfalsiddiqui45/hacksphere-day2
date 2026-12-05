@@ -97,6 +97,10 @@
     const voiceBtn = document.getElementById("send-voice-btn");
     const imageBtn = document.getElementById("send-image-btn");
 
+    if (!bar) return;
+    const hideStatus = /green-api|GREEN_API_ID_INSTANCE/i.test(pv.message || "");
+    bar.style.display = hideStatus ? "none" : "";
+
     const locked = !pv.allowed;
     if (textInput) {
       textInput.disabled = locked;
@@ -108,7 +112,7 @@
     if (voiceBtn) voiceBtn.disabled = locked;
     if (imageBtn) imageBtn.disabled = locked;
 
-    if (!bar) return;
+    if (hideStatus) return;
     if (pv.checking) {
       bar.className = "phone-verify-bar checking";
       bar.textContent = "Checking phone format & WhatsApp registration via Green-API...";
@@ -123,11 +127,7 @@
     bar.className = "phone-verify-bar fail";
     const s1 = pv.valid_number ? "1. Valid format ✓" : "1. Invalid number ✗";
     const s2 = pv.exists_whatsapp ? "2. On WhatsApp ✓" : "2. WhatsApp check ✗";
-    const rawMessage = pv.message || "Blocked";
-    const message = /green-api|GREEN_API_ID_INSTANCE/i.test(rawMessage)
-      ? "WhatsApp verification is unavailable."
-      : rawMessage;
-    bar.textContent = `${s1} · ${s2} — ${message}`;
+    bar.textContent = `${s1} · ${s2} — ${pv.message || "Blocked"}`;
   }
 
   async function verifyActivePhone() {
