@@ -7,155 +7,161 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
-  <div class="aurora aurora-purple"></div>
-  <div class="aurora aurora-cyan"></div>
-  <div class="aurora aurora-pink"></div>
-  <div class="grid-overlay"></div>
-
   <div class="app-shell">
     <header class="topbar dc-card">
       <div class="hero-copy">
         <div class="dc-pill">
           <span class="dot"></span>
-          <span>DESIGNCODE UI · FASTAPI + GROQ ENGINE</span>
+          <span>WHATSAPP OPS · FASTAPI + GROQ</span>
         </div>
-        <h1 id="event-title">Kiryana & Wholesale Ops Command</h1>
-        <p id="event-subtitle" class="muted">Live stock, customer memory, guardrails & owner control</p>
+        <h1 id="event-title">Kiryana & Wholesale Command Center</h1>
+        <p id="event-subtitle" class="muted">Multi-input customer chatbot, live inventory, guardrails & owner decisions</p>
       </div>
 
-      <div class="token-summary">
-        <div class="stat-chip">
-          <span class="chip-label">FULL RUN TOKENS</span>
-          <strong id="total-run-tokens">0</strong>
-        </div>
-        <div class="stat-chip accent-chip">
-          <span class="chip-label">LATEST UPDATE</span>
-          <strong id="latest-update-tokens">0</strong>
-        </div>
-      </div>
-    </header>
-
-    <section class="panel dc-card">
-      <div class="panel-head">
-        <div>
-          <h2>Customer WhatsApp Chatbot</h2>
-          <p class="panel-sub">Chat via text, voice note (.wav/.mp3/.m4a), or handwritten list photo — one clear question at a time</p>
+      <div class="topbar-actions">
+        <div class="token-summary">
+          <div class="stat-chip">
+            <span class="chip-label">FULL RUN TOKENS</span>
+            <strong id="total-run-tokens">0</strong>
+          </div>
+          <div class="stat-chip accent-chip">
+            <span class="chip-label">LATEST UPDATE</span>
+            <strong id="latest-update-tokens">0</strong>
+          </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a id="ledger-link" class="tab-btn active" href="/api/export/ledger" download>Export CSV Ledger</a>
           <button id="reset-btn" class="tab-btn" type="button">Reset Seed State</button>
         </div>
       </div>
+    </header>
 
-      <div class="chat-widget">
-        <div class="chat-topbar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <label class="chip-label" for="phone-input">CUSTOMER PHONE</label>
-            <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:170px;" />
-          </div>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" class="muted">
-              <input id="is-update-check" type="checkbox" />
-              <span>Live Update Call</span>
-            </label>
-          </div>
-        </div>
-
-        <div id="chat-thread" class="chat-thread">
-          <div class="chat-bubble bot">
-            <span class="chat-meta">BOT · READY</span>
-            <span>Assalam-o-Alaikum! Type your kiryana order below in Urdu, Roman Urdu, or English (or upload a voice note / handwritten photo).</span>
-          </div>
-        </div>
-
-        <div id="quick-replies-bar" class="quick-replies" style="padding:0 14px 10px;"></div>
-
-        <form id="msg-form" class="chat-composer">
-          <input id="text-input" class="chat-input" type="text" autocomplete="off" placeholder="Type a message to chat with the bot (e.g. 2 kg chawal, dedh dozen anday)..." />
-          <button class="tab-btn active" type="submit" style="white-space:nowrap;">Send Message</button>
-        </form>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px;">
-        <div class="item-box">
-          <label class="chip-label" for="voice-file">VOICE NOTE UPLOAD (STT)</label>
-          <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
-            <input id="voice-file" type="file" accept="audio/*" style="color:#a7b2d6;font-size:0.8rem;" />
-            <button id="send-voice-btn" class="tab-btn" type="button">Transcribe & Order</button>
-          </div>
-        </div>
-        <div class="item-box">
-          <label class="chip-label" for="image-file">HANDWRITTEN LIST PHOTO (OCR)</label>
-          <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
-            <input id="image-file" type="file" accept="image/*" style="color:#a7b2d6;font-size:0.8rem;" />
-            <button id="send-image-btn" class="tab-btn" type="button">Scan & Order</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="bot-reply-box" class="item-box" style="margin-top:6px;">
-        <div class="item-meta">LATEST PIPELINE & WHATSAPP OUTPUT</div>
-        <div id="bot-reply-text" class="muted">Ready to process incoming orders.</div>
-      </div>
-    </section>
-
-    <nav id="area-tabs" class="tabs-bar" aria-label="View Filters"></nav>
     <section id="area-cards" class="cards-grid"></section>
 
-    <main class="main-grid">
-      <section class="panel dc-card">
-        <div class="panel-head">
-          <div>
-            <h2>Live Orders Board & Decisions</h2>
-            <p class="panel-sub">Filter by status, WhatsApp v1/v2 output, EN/UR PDF export & one-tap approve/teach</p>
+    <div class="workspace-grid">
+      <aside class="chat-column">
+        <section class="panel dc-card">
+          <div class="panel-head">
+            <div>
+              <h2>Customer WhatsApp Chatbot</h2>
+              <p class="panel-sub">Text, voice notes, or handwritten photos — one clear question at a time</p>
+            </div>
+            <span class="badge info">Live Chat</span>
           </div>
+
+          <div class="chat-widget">
+            <div class="chat-topbar">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label class="chip-label" for="phone-input">PHONE</label>
+                <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:155px;" />
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" class="muted">
+                <input id="is-update-check" type="checkbox" />
+                <span>Live Update</span>
+              </label>
+            </div>
+
+            <div class="sample-prompts" id="sample-prompts">
+              <button class="sample-chip" type="button" data-sample="2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha.">Mixed Order</button>
+              <button class="sample-chip" type="button" data-sample="the usual">The Usual</button>
+              <button class="sample-chip" type="button" data-sample="Remove the eggs, make the rice 5 kg, deliver tomorrow instead">Edit Order</button>
+              <button class="sample-chip" type="button" data-sample="500 kg sugar">500 kg Sugar</button>
+            </div>
+
+            <div id="chat-thread" class="chat-thread">
+              <div class="chat-bubble bot">
+                <span class="chat-meta">BOT · READY</span>
+                <span>Assalam-o-Alaikum! Type your kiryana order below in Urdu, Roman Urdu, or English (or upload a voice note / photo).</span>
+              </div>
+            </div>
+
+            <div id="quick-replies-bar" class="quick-replies" style="padding:0 12px 10px;"></div>
+
+            <form id="msg-form" class="chat-composer">
+              <input id="text-input" class="chat-input" type="text" autocomplete="off" placeholder="Type message here..." />
+              <button class="tab-btn active" type="submit">Send</button>
+            </form>
+          </div>
+
+          <div class="media-uploads">
+            <div class="media-box">
+              <label class="chip-label" for="voice-file">VOICE NOTE (STT)</label>
+              <input id="voice-file" type="file" accept="audio/*" />
+              <button id="send-voice-btn" class="tab-btn" type="button">Transcribe & Order</button>
+            </div>
+            <div class="media-box">
+              <label class="chip-label" for="image-file">HANDWRITTEN PHOTO (OCR)</label>
+              <input id="image-file" type="file" accept="image/*" />
+              <button id="send-image-btn" class="tab-btn" type="button">Scan & Order</button>
+            </div>
+          </div>
+
+          <div id="bot-reply-box" class="item-box">
+            <div class="item-meta">LATEST PIPELINE & WHATSAPP OUTPUT</div>
+            <div id="bot-reply-text" class="muted">Ready to process incoming orders.</div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="ops-column">
+        <div class="ops-toolbar">
+          <nav id="area-tabs" class="tabs-bar" aria-label="View Filters"></nav>
           <span id="active-area-badge" class="badge">all</span>
         </div>
-        <div id="order-status-filters" class="quick-replies"></div>
-        <div id="decisions-list" class="stack-list"></div>
-      </section>
 
-      <section class="panel dc-card">
-        <div class="panel-head">
-          <div>
-            <h2>Low-Stock Alerts, Risk Guard & Daily Prices</h2>
-            <p class="panel-sub">Anomalies, duplicates, unit conflicts, low-stock alerts & live SKU price/stock control</p>
+        <section id="orders-panel" class="panel dc-card">
+          <div class="panel-head">
+            <div>
+              <h2>Live Orders Board & Decisions</h2>
+              <p class="panel-sub">Filter by status, approve/teach bot, WhatsApp v1/v2 & EN/UR PDF invoices</p>
+            </div>
           </div>
-          <span class="badge warn">Rule Guard</span>
-        </div>
-        <div id="low-stock-banner"></div>
-        <div id="flagged-list" class="stack-list"></div>
-      </section>
-    </main>
+          <div id="order-status-filters" class="quick-replies"></div>
+          <div id="decisions-list" class="stack-list"></div>
+        </section>
 
-    <section class="panel dc-card trace-panel">
-      <div class="panel-head">
-        <div>
-          <h2>Model & Pipeline Execution Trace</h2>
-          <p class="panel-sub">Pipeline steps, extracted JSON, risk flags & model-reported token usage</p>
-        </div>
-        <span class="badge info">Exact Reported Tokens</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Model</th>
-              <th>Area</th>
-              <th>Input / Output</th>
-              <th>Tokens (In / Out / Total)</th>
-            </tr>
-          </thead>
-          <tbody id="trace-body"></tbody>
-        </table>
-      </div>
-    </section>
+        <section id="stock-panel" class="panel dc-card">
+          <div class="panel-head">
+            <div>
+              <h2>Low-Stock Alerts, Risk Guard & Daily Prices</h2>
+              <p class="panel-sub">Anomalies, duplicates, unit conflicts, low-stock alerts & live SKU price/stock control</p>
+            </div>
+            <span class="badge warn">Rule Guard</span>
+          </div>
+          <div id="low-stock-banner"></div>
+          <div id="flagged-list" class="stack-list"></div>
+        </section>
+
+        <section id="trace-panel" class="panel dc-card trace-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Model & Pipeline Execution Trace</h2>
+              <p class="panel-sub">Pipeline steps, extracted JSON, risk flags & model-reported token usage</p>
+            </div>
+            <span class="badge info">Exact Reported Tokens</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Model</th>
+                  <th>Area</th>
+                  <th>Input / Output</th>
+                  <th>Tokens (In / Out / Total)</th>
+                </tr>
+              </thead>
+              <tbody id="trace-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

@@ -381,7 +381,7 @@
       box.innerHTML = `
         <div class="item-meta">${escapeHtml(o.order_id)} · v${o.version || 1} · STATUS: ${escapeHtml(String(o.status).toUpperCase())} · DELIVERY: ${escapeHtml(o.delivery_schedule || "standard")} · TOTAL: Rs ${o.total}</div>
         <strong>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</strong>
-        <ul style="padding-left:18px;font-size:0.86rem;color:#cbd5e1;">${linesHtml}</ul>
+        <ul style="padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">${linesHtml}</ul>
         ${removedHtml}
         ${o.question ? `<p class="reason-text">Clarification: ${escapeHtml(o.question)}</p>` : ""}
         <p class="muted" style="font-size:0.8rem;">WhatsApp: ${escapeHtml(o.whatsapp_summary || "")}</p>
@@ -457,7 +457,7 @@
         .join(" ");
       const jsonData = t.extractedJson ? JSON.stringify(t.extractedJson, null, 2) : (t.fullOutput || t.outputPreview || "");
       const detailsHtml = jsonData
-        ? `<details style="margin-top:4px;"><summary class="muted" style="cursor:pointer;">Inspect Full JSON / Output</summary><pre style="white-space:pre-wrap;font-size:0.75rem;color:#cbd5e1;margin-top:4px;">${escapeHtml(jsonData)}</pre></details>`
+        ? `<details style="margin-top:4px;"><summary class="muted" style="cursor:pointer;">Inspect Full JSON / Output</summary><pre style="white-space:pre-wrap;font-size:0.75rem;color:var(--text-secondary);margin-top:4px;">${escapeHtml(jsonData)}</pre></details>`
         : "";
       const tr = document.createElement("tr");
       tr.innerHTML = `
@@ -477,6 +477,16 @@
     });
   }
 
+  function applyViewFilter() {
+    const ordersPanel = document.getElementById("orders-panel");
+    const stockPanel = document.getElementById("stock-panel");
+    const tracePanel = document.getElementById("trace-panel");
+    const area = state.selectedArea;
+    if (ordersPanel) ordersPanel.classList.toggle("hidden", area !== "all" && area !== "orders");
+    if (stockPanel) stockPanel.classList.toggle("hidden", area !== "all" && area !== "stock" && area !== "guardrails");
+    if (tracePanel) tracePanel.classList.toggle("hidden", area !== "all" && area !== "trace");
+  }
+
   function renderAll() {
     renderHeader();
     renderChat();
@@ -485,6 +495,7 @@
     renderOrdersAndDecisions();
     renderFlaggedAndStock();
     renderTrace();
+    applyViewFilter();
   }
 
   const formEl = document.getElementById("msg-form");
@@ -511,15 +522,19 @@
     fd.append("file", fileInput.files[0]);
     fd.append("phone", getActivePhone());
     fd.append("is_update", String(Boolean(document.getElementById("is-update-check")?.checked)));
-    const res = await fetch(endpoint, { method: "POST", body: fd });
-    if (res.ok) {
-      const json = await res.json();
-      state.data = json.state;
-      showBotReply(json);
-      renderAll();
-    } else if (box) {
-      const errText = await res.text();
-      box.textContent = `Error (${res.status}): ${errText}`;
+    try {
+      const res = await fetch(endpoint, { method: "POST", body: fd });
+      if (res.ok) {
+        const json = await res.json();
+        state.data = json.state;
+        showBotReply(json);
+        renderAll();
+      } else {
+        const errText = await res.text();
+        appendLocalChatError(`Upload error (${res.status}): ${errText}`);
+      }
+    } catch (err) {
+      appendLocalChatError("Cannot reach backend for upload. Make sure FastAPI is running on http://127.0.0.1:8000");
     }
   }
 
@@ -552,6 +567,15 @@
       renderChat();
     });
   }
+
+  document.querySelectorAll(".sample-chip[data-sample]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const inputEl = document.getElementById("text-input");
+      if (!inputEl) return;
+      inputEl.value = btn.getAttribute("data-sample") || "";
+      inputEl.focus();
+    });
+  });
 
   renderAll();
   refreshState();
