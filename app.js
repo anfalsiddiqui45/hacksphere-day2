@@ -123,7 +123,11 @@
     bar.className = "phone-verify-bar fail";
     const s1 = pv.valid_number ? "1. Valid format ✓" : "1. Invalid number ✗";
     const s2 = pv.exists_whatsapp ? "2. On WhatsApp ✓" : "2. WhatsApp check ✗";
-    bar.textContent = `${s1} · ${s2} — ${pv.message || "Blocked"}`;
+    const rawMessage = pv.message || "Blocked";
+    const message = /green-api|GREEN_API_ID_INSTANCE/i.test(rawMessage)
+      ? "WhatsApp verification is unavailable."
+      : rawMessage;
+    bar.textContent = `${s1} · ${s2} — ${message}`;
   }
 
   async function verifyActivePhone() {
