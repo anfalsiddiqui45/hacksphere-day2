@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -78,17 +78,15 @@
 
           <div class="chat-widget">
             <div class="chat-topbar">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;">
                 <label class="chip-label" for="phone-input">YOUR PHONE</label>
                 <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:160px;" />
-                <button id="verify-phone-btn" class="tab-btn" type="button">Verify</button>
               </div>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" class="muted">
                 <input id="is-update-check" type="checkbox" />
                 <span>Edit / Update</span>
               </label>
             </div>
-            <div id="phone-verify-status" class="phone-verify-bar checking">Checking phone validity & WhatsApp registration...</div>
 
             <div class="sample-prompts" id="sample-prompts">
               <button class="sample-chip" type="button" data-sample="2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha.">Mixed Order</button>
@@ -108,7 +106,7 @@
 
             <form id="msg-form" class="chat-composer">
               <input id="text-input" class="chat-input" type="text" autocomplete="off" placeholder="Type message here..." />
-              <button id="send-msg-btn" class="tab-btn active" type="submit">Send</button>
+              <button class="tab-btn active" type="submit">Send</button>
             </form>
           </div>
 
@@ -234,6 +232,6 @@
     </section>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

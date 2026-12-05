@@ -2,8 +2,6 @@ import json
 import os
 import re
 import time
-import urllib.error
-import urllib.request
 from datetime import datetime
 from difflib import get_close_matches
 from pathlib import Path
@@ -133,163 +131,6 @@ COMPLAINT_KEYWORDS = [
     "kharab", "badbu", "purana", "expired", "damaged", "complaint",
     "shikayat", "refund", "wapis", "film", "news",
 ]
-
-
-def normalize_and_validate_phone(raw_phone: str) -> Dict[str, Any]:
-    """Check 1: Validate phone number format and normalize to E.164 digits."""
-    raw = (raw_phone or "").strip()
-    if not raw:
-        return {"valid": False, "digits": "", "formatted": "", "reason": "Phone number is required."}
-
-    # Reject letters in phone numbers
-    if re.search(r"[a-zA-Z]", raw):
-        return {"valid": False, "digits": "", "formatted": "", "reason": "Phone number cannot contain letters."}
-
-    digits = re.sub(r"\D", "", raw)
-    if digits.startswith("00"):
-        digits = digits[2:]
-    elif digits.startswith("03") and len(digits) == 11:
-        digits = "92" + digits[1:]
-
-    if len(digits) < 10 or len(digits) > 15 or digits.startswith("0"):
-        return {
-            "valid": False,
-            "digits": digits,
-            "formatted": raw,
-            "reason": "Invalid phone number length or country prefix (use e.g. +92-300-5550192 or 03005550192).",
-        }
-
-    if digits.startswith("923") and len(digits) != 12:
-        return {
-            "valid": False,
-            "digits": digits,
-            "formatted": raw,
-            "reason": "Pakistani mobile numbers (+92 3XX XXXXXXX) must be 12 digits including country code.",
-        }
-
-    if len(set(digits)) <= 1:
-        return {"valid": False, "digits": digits, "formatted": raw, "reason": "Invalid repeated-digit phone number."}
-
-    formatted = f"+{digits[:2]}-{digits[2:5]}-{digits[5:]}" if digits.startswith("92") and len(digits) == 12 else f"+{digits}"
-    return {"valid": True, "digits": digits, "formatted": formatted, "reason": "Valid phone format."}
-
-
-def check_whatsapp_registered(
-    digits: str,
-    state: Optional[Dict[str, Any]] = None,
-    ttl_seconds: int = 300,
-) -> Dict[str, Any]:
-    """Check 2: Verify via Green-API checkWhatsapp whether the number is registered on WhatsApp."""
-    now_ts = time.time()
-    cache = (state or {}).setdefault("verified_phones", {})
-    cached = cache.get(digits)
-    if cached and (now_ts - float(cached.get("ts", 0))) <= ttl_seconds and cached.get("exists_whatsapp"):
-        return {
-            "checked": True,
-            "exists_whatsapp": True,
-            "chat_id": cached.get("chat_id", f"{digits}@c.us"),
-            "username": cached.get("username", ""),
-            "from_cache": True,
-        }
-
-    api_url = os.getenv("GREEN_API_URL", "https://api.green-api.com").rstrip("/")
-    id_instance = os.getenv("GREEN_API_ID_INSTANCE", "").strip()
-    api_token = os.getenv("GREEN_API_TOKEN", "").strip()
-
-    if not id_instance or not api_token:
-        return {
-            "checked": False,
-            "exists_whatsapp": False,
-            "error": "Green-API GREEN_API_ID_INSTANCE is not set in .env (cannot verify WhatsApp registration).",
-        }
-
-    endpoint = f"{api_url}/waInstance{id_instance}/checkWhatsapp/{api_token}"
-    body = json.dumps({"chatId": f"{digits}@c.us"}).encode("utf-8")
-    req = urllib.request.Request(
-        endpoint,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8") or "{}")
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="ignore")
-        return {
-            "checked": False,
-            "exists_whatsapp": False,
-            "error": f"Green-API HTTP {exc.code}: {err_body[:160] or exc.reason}",
-        }
-    except Exception as exc:
-        return {
-            "checked": False,
-            "exists_whatsapp": False,
-            "error": f"Green-API check failed: {exc}",
-        }
-
-    exists = bool(data.get("existsWhatsapp"))
-    result = {
-        "checked": True,
-        "exists_whatsapp": exists,
-        "chat_id": data.get("chatId", f"{digits}@c.us"),
-        "username": data.get("username", ""),
-        "from_cache": bool(data.get("fromCache", False)),
-    }
-    if state is not None and exists:
-        cache[digits] = {**result, "ts": now_ts}
-        save_json(STATE_PATH, state)
-    return result
-
-
-def verify_customer_phone(state: Dict[str, Any], raw_phone: str) -> Dict[str, Any]:
-    """Run 2-step gate: (1) valid phone number, then (2) registered on WhatsApp."""
-    fmt = normalize_and_validate_phone(raw_phone)
-    if not fmt["valid"]:
-        return {
-            "allowed": False,
-            "valid_number": False,
-            "exists_whatsapp": False,
-            "step": "number_validation",
-            "digits": fmt["digits"],
-            "normalized": fmt["formatted"],
-            "message": fmt["reason"],
-        }
-
-    wa = check_whatsapp_registered(fmt["digits"], state=state)
-    if not wa.get("checked"):
-        return {
-            "allowed": False,
-            "valid_number": True,
-            "exists_whatsapp": False,
-            "step": "whatsapp_check",
-            "digits": fmt["digits"],
-            "normalized": fmt["formatted"],
-            "message": wa.get("error") or "Could not verify WhatsApp registration.",
-        }
-
-    if not wa.get("exists_whatsapp"):
-        return {
-            "allowed": False,
-            "valid_number": True,
-            "exists_whatsapp": False,
-            "step": "whatsapp_check",
-            "digits": fmt["digits"],
-            "normalized": fmt["formatted"],
-            "message": f"{fmt['formatted']} is a valid number, but it is NOT registered on WhatsApp.",
-        }
-
-    return {
-        "allowed": True,
-        "valid_number": True,
-        "exists_whatsapp": True,
-        "step": "passed",
-        "digits": fmt["digits"],
-        "normalized": fmt["formatted"],
-        "chat_id": wa.get("chat_id"),
-        "username": wa.get("username", ""),
-        "message": f"{fmt['formatted']} is valid and registered on WhatsApp.",
-    }
 
 
 def _get_groq_client() -> Groq:
@@ -1418,16 +1259,6 @@ def _process_message_core(
         return {
             "status": "needs_clarification",
             "question": "Could not read any text from your input. Please send a clear message, voice note, or shopping list photo.",
-            "pipeline": pipeline_meta,
-        }
-
-    # 0. Phone number validity + Green-API WhatsApp registration gate
-    phone_check = verify_customer_phone(state, phone)
-    if not phone_check["allowed"]:
-        return {
-            "status": "phone_verification_failed",
-            "phone_check": phone_check,
-            "question": phone_check["message"],
             "pipeline": pipeline_meta,
         }
 

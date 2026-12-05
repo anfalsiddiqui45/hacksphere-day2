@@ -3,14 +3,6 @@
     currentRole: null,
     selectedArea: "all",
     selectedOrderStatus: "all",
-    phoneVerification: {
-      phone: "",
-      allowed: false,
-      valid_number: false,
-      exists_whatsapp: false,
-      checking: false,
-      message: "Enter a valid WhatsApp-registered phone number to start."
-    },
     data: {
       catalog: [],
       customers: {},
@@ -89,114 +81,12 @@
     box.textContent = parts.length ? parts.join(" | ") : JSON.stringify(r);
   }
 
-  function renderPhoneVerificationBar() {
-    const bar = document.getElementById("phone-verify-status");
-    const pv = state.phoneVerification;
-    const textInput = document.getElementById("text-input");
-    const sendBtn = document.getElementById("send-msg-btn");
-    const voiceBtn = document.getElementById("send-voice-btn");
-    const imageBtn = document.getElementById("send-image-btn");
-
-    if (!bar) return;
-    const hideStatus = /green-api|GREEN_API_ID_INSTANCE/i.test(pv.message || "");
-    bar.style.display = hideStatus ? "none" : "";
-
-    const locked = !pv.allowed;
-    if (textInput) {
-      textInput.disabled = locked;
-      textInput.placeholder = locked
-        ? "Verify a valid WhatsApp number above to chat..."
-        : "Type message here...";
-    }
-    if (sendBtn) sendBtn.disabled = locked;
-    if (voiceBtn) voiceBtn.disabled = locked;
-    if (imageBtn) imageBtn.disabled = locked;
-
-    if (hideStatus) return;
-    if (pv.checking) {
-      bar.className = "phone-verify-bar checking";
-      bar.textContent = "Checking phone format & WhatsApp registration via Green-API...";
-      return;
-    }
-    if (pv.allowed) {
-      bar.className = "phone-verify-bar pass";
-      const extra = pv.username ? ` (${pv.username})` : "";
-      bar.textContent = `1. Valid format ✓ · 2. Registered on WhatsApp ✓${extra} — Ready to chat`;
-      return;
-    }
-    bar.className = "phone-verify-bar fail";
-    const s1 = pv.valid_number ? "1. Valid format ✓" : "1. Invalid number ✗";
-    const s2 = pv.exists_whatsapp ? "2. On WhatsApp ✓" : "2. WhatsApp check ✗";
-    bar.textContent = `${s1} · ${s2} — ${pv.message || "Blocked"}`;
-  }
-
-  async function verifyActivePhone() {
-    const rawPhone = getActivePhone();
-    state.phoneVerification = {
-      phone: rawPhone,
-      allowed: false,
-      valid_number: false,
-      exists_whatsapp: false,
-      checking: true,
-      message: "Checking..."
-    };
-    renderPhoneVerificationBar();
-
-    try {
-      const res = await fetch("/api/phone/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: rawPhone })
-      });
-      if (!res.ok) {
-        state.phoneVerification = {
-          phone: rawPhone,
-          allowed: false,
-          valid_number: false,
-          exists_whatsapp: false,
-          checking: false,
-          message: `Verification endpoint error (${res.status})`
-        };
-      } else {
-        const data = await res.json();
-        state.phoneVerification = { ...data, phone: data.normalized || rawPhone, checking: false };
-        if (data.allowed && data.normalized) {
-          const phoneInput = document.getElementById("phone-input");
-          if (phoneInput && phoneInput.value.trim() !== data.normalized) {
-            phoneInput.value = data.normalized;
-          }
-        }
-      }
-    } catch (err) {
-      state.phoneVerification = {
-        phone: rawPhone,
-        allowed: false,
-        valid_number: false,
-        exists_whatsapp: false,
-        checking: false,
-        message: "Cannot reach backend (/api/phone/verify)."
-      };
-    }
-    renderPhoneVerificationBar();
-    renderChat();
-    renderUserView();
-    renderCards();
-    return state.phoneVerification.allowed;
-  }
-
   async function sendTextMessage(text) {
-    if (!text) return;
-    if (!state.phoneVerification.allowed) {
-      const ok = await verifyActivePhone();
-      if (!ok) {
-        appendLocalChatError(state.phoneVerification.message || "Phone must be valid and registered on WhatsApp.");
-        return;
-      }
-    }
     const phone = getActivePhone();
     const is_update = Boolean(document.getElementById("is-update-check")?.checked);
     const box = document.getElementById("bot-reply-text");
     const thread = document.getElementById("chat-thread");
+    if (!text) return;
 
     if (thread) {
       const userBubble = document.createElement("div");
@@ -607,9 +497,6 @@
     renderAll();
     if (state.currentRole) {
       refreshState();
-      if (state.currentRole === "user") {
-        verifyActivePhone();
-      }
     }
   }
 
@@ -681,7 +568,6 @@
 
   function renderAll() {
     applyRoleView();
-    renderPhoneVerificationBar();
     renderHeader();
     renderChat();
     renderUserView();
@@ -706,13 +592,6 @@
   }
 
   async function sendMediaUpload(endpoint, fileInputId, pendingLabel) {
-    if (!state.phoneVerification.allowed) {
-      const ok = await verifyActivePhone();
-      if (!ok) {
-        appendLocalChatError(state.phoneVerification.message || "Phone must be valid and registered on WhatsApp.");
-        return;
-      }
-    }
     const fileInput = document.getElementById(fileInputId);
     const box = document.getElementById("bot-reply-text");
     if (!fileInput || !fileInput.files.length) {
@@ -762,28 +641,14 @@
     });
   }
 
-  let phoneDebounceTimer = null;
   const phoneEl = document.getElementById("phone-input");
   if (phoneEl) {
     phoneEl.addEventListener("input", () => {
-      state.phoneVerification = {
-        phone: getActivePhone(),
-        allowed: false,
-        valid_number: false,
-        exists_whatsapp: false,
-        checking: true,
-        message: "Verifying..."
-      };
-      renderPhoneVerificationBar();
       renderCards();
       renderChat();
       renderUserView();
-      clearTimeout(phoneDebounceTimer);
-      phoneDebounceTimer = setTimeout(() => verifyActivePhone(), 500);
     });
   }
-
-  document.getElementById("verify-phone-btn")?.addEventListener("click", () => verifyActivePhone());
 
   document.getElementById("choose-user-btn")?.addEventListener("click", () => selectRole("user"));
   document.getElementById("choose-admin-btn")?.addEventListener("click", () => selectRole("admin"));
@@ -813,7 +678,4 @@
   syncRoleFromHash();
   renderAll();
   refreshState();
-  if (state.currentRole === "user") {
-    verifyActivePhone();
-  }
 })();
