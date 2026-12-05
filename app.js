@@ -1,27 +1,38 @@
 (function () {
   const state = {
     selectedArea: "all",
+    selectedOrderStatus: "all",
     data: {
       catalog: [],
+      customers: {},
       orders: [],
       decisions_queue: [],
       flagged_messages: [],
+      chat_history: {},
       trace_calls: [],
       full_run_tokens: 0,
       latest_update_tokens: 0
     }
   };
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getActivePhone() {
+    const el = document.getElementById("phone-input");
+    return el ? el.value.trim() : "+92-300-5550192";
+  }
+
   async function refreshState() {
     const res = await fetch("/api/state");
     if (res.ok) {
       state.data = await res.json();
-      const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
-  }
-
-  renderAll();
+      renderAll();
     }
   }
 
@@ -43,36 +54,148 @@
     }
     if (payload.transcript) parts.push(`Transcript: "${payload.transcript}"`);
     if (payload.ocr_text) parts.push(`OCR: "${payload.ocr_text}"`);
-    if (r.question) parts.push(`Question: ${r.question}`);
+    if (r.question) parts.push(`Bot: ${r.question}`);
     if (r.order && r.order.whatsapp_summary) parts.push(`WhatsApp: ${r.order.whatsapp_summary}`);
     if (r.flagged && r.flagged.reason) parts.push(`Flagged (${r.flagged.status}): ${r.flagged.reason}`);
     if (r.decision && r.decision.question) parts.push(`Owner Queue: ${r.decision.question}`);
     box.textContent = parts.length ? parts.join(" | ") : JSON.stringify(r);
   }
 
-  async function setOrderStatus(orderId, status, decisionId = null) {
-    const res = await fetch("/api/order/status", {
+  async function sendTextMessage(text) {
+    const phone = getActivePhone();
+    const is_update = Boolean(document.getElementById("is-update-check")?.checked);
+    if (!text) return;
+
+    const res = await fetch("/api/message", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_id: orderId, status, decision_id: decisionId })
+      body: JSON.stringify({ phone, text, is_update })
     });
     if (res.ok) {
       const json = await res.json();
       state.data = json.state;
-      const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
+      showBotReply(json);
+      renderAll();
+    } else {
+      const errText = await res.text();
+      const box = document.getElementById("bot-reply-text");
+      if (box) box.textContent = `Error (${res.status}): ${errText}`;
+    }
   }
 
-  renderAll();
+  async function setOrderStatus(orderId, status, decisionId = null, action = "approve", learnPreference = null) {
+    const res = await fetch("/api/order/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_id: orderId || "",
+        status: status || "new",
+        decision_id: decisionId,
+        action,
+        learn_preference: learnPreference
+      })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      state.data = json.state;
+      renderAll();
+    }
+  }
+
+  async function teachBotPreference(decisionId, phone) {
+    const aliasEl = document.getElementById(`teach-alias-${decisionId}`);
+    const skuEl = document.getElementById(`teach-sku-${decisionId}`);
+    const alias = aliasEl ? aliasEl.value.trim() : "";
+    const sku = skuEl ? skuEl.value : "";
+    if (!alias || !sku) return;
+    await setOrderStatus("", "new", decisionId, "approve", { phone, alias, sku });
+  }
+
+  async function updateCatalogItem(sku) {
+    const priceEl = document.getElementById(`price-${sku}`);
+    const stockEl = document.getElementById(`stock-${sku}`);
+    const price = priceEl ? Number(priceEl.value) : null;
+    const stock = stockEl ? Number(stockEl.value) : null;
+    const res = await fetch("/api/catalog/price", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sku, price, stock })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      state.data = json.state;
+      renderAll();
+    }
+  }
+
+  async function settleCustomerCredit(phone, amount) {
+    const res = await fetch("/api/customer/payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, amount })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      state.data = json.state;
+      renderAll();
     }
   }
 
   window.handleOrderStatus = setOrderStatus;
+  window.teachBotPreference = teachBotPreference;
+  window.updateCatalogItem = updateCatalogItem;
+  window.settleCustomerCredit = settleCustomerCredit;
 
   function renderHeader() {
     document.getElementById("total-run-tokens").textContent = state.data.full_run_tokens || 0;
     document.getElementById("latest-update-tokens").textContent = state.data.latest_update_tokens || 0;
+  }
+
+  function renderChat() {
+    const thread = document.getElementById("chat-thread");
+    const quickBar = document.getElementById("quick-replies-bar");
+    if (!thread || !quickBar) return;
+
+    const phone = getActivePhone();
+    const history = (state.data.chat_history || {})[phone] || [];
+    thread.innerHTML = "";
+    quickBar.innerHTML = "";
+
+    if (!history.length) {
+      thread.innerHTML = `
+        <div class="chat-bubble bot">
+          <span class="chat-meta">BOT · READY (${escapeHtml(phone)})</span>
+          <span>Assalam-o-Alaikum! Send your kiryana order in Urdu, Roman Urdu, or English (text, voice note, or photo).</span>
+        </div>
+      `;
+      return;
+    }
+
+    history.forEach((msg) => {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${msg.role === "user" ? "user" : "bot"}`;
+      const label = msg.role === "user"
+        ? `CUSTOMER (${escapeHtml((msg.modality || "text").toUpperCase())}) · ${escapeHtml(msg.timestamp || "")}`
+        : `BOT (${escapeHtml(msg.status || "reply")}) · ${escapeHtml(msg.timestamp || "")}`;
+      bubble.innerHTML = `
+        <span class="chat-meta">${label}</span>
+        <span>${escapeHtml(msg.text)}</span>
+      `;
+      thread.appendChild(bubble);
+    });
+    thread.scrollTop = thread.scrollHeight;
+
+    const lastMsg = history[history.length - 1];
+    if (lastMsg && lastMsg.role === "bot" && Array.isArray(lastMsg.quick_replies) && lastMsg.quick_replies.length) {
+      lastMsg.quick_replies.forEach((replyText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn active";
+        btn.textContent = replyText;
+        btn.onclick = () => sendTextMessage(replyText);
+        quickBar.appendChild(btn);
+      });
+    }
   }
 
   function renderTabs() {
@@ -92,12 +215,7 @@
       btn.textContent = t.label;
       btn.onclick = () => {
         state.selectedArea = t.id;
-        const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
-  }
-
-  renderAll();
+        renderAll();
       };
       el.appendChild(btn);
     });
@@ -112,8 +230,7 @@
     const lowStockCount = (state.data.catalog || []).filter((p) => Number(p.stock) <= 5).length;
     const pendingDecisions = (state.data.decisions_queue || []).length;
 
-    const phoneInput = document.getElementById("phone-input");
-    const activePhone = phoneInput ? phoneInput.value.trim() : "";
+    const activePhone = getActivePhone();
     const cust = (state.data.customers || {})[activePhone];
     const custMetric = cust
       ? `Rs ${Number(cust.credit_balance || 0).toLocaleString()} / ${Number(cust.credit_limit || 0).toLocaleString()}`
@@ -131,64 +248,109 @@
       { title: "Daily Sales Total", tag: "revenue", metric: `Rs ${totalSales.toLocaleString()}`, desc: "Deterministic calculation with bulk & unit rules." },
       { title: "Low / Out Stock SKUs", tag: "stock", metric: `${lowStockCount} SKUs`, desc: "Live inventory after confirmed packing." },
       { title: "Owner Decisions", tag: "queue", metric: `${pendingDecisions} Pending`, desc: "One-tap approvals, complaints & packed edit alerts." },
-      { title: cust ? `Memory · ${cust.name}` : "Customer Memory", tag: "credit", metric: custMetric, desc: `Usual: ${prefEntries} | Last: ${lastSummary}` }
+      {
+        title: cust ? `Memory · ${cust.name}` : "Customer Memory",
+        tag: "credit",
+        metric: custMetric,
+        desc: `Usual: ${prefEntries} | Last: ${lastSummary}`,
+        settlePhone: cust && Number(cust.credit_balance || 0) > 0 ? activePhone : null,
+        settleAmount: cust ? Number(cust.credit_balance || 0) : 0
+      }
     ];
 
     cards.forEach((c) => {
       const card = document.createElement("article");
       card.className = "area-card";
       card.innerHTML = `
-        <div class="top-row"><span>${c.title}</span><code>${c.tag}</code></div>
-        <div class="metric">${c.metric}</div>
-        <p class="muted">${c.desc}</p>
+        <div class="top-row"><span>${escapeHtml(c.title)}</span><code>${escapeHtml(c.tag)}</code></div>
+        <div class="metric">${escapeHtml(c.metric)}</div>
+        <p class="muted">${escapeHtml(c.desc)}</p>
+        ${c.settlePhone ? `<button class="tab-btn" type="button" onclick="window.settleCustomerCredit('${escapeHtml(c.settlePhone)}', ${c.settleAmount})">Mark Credit Paid</button>` : ""}
       `;
       grid.appendChild(card);
     });
   }
 
+  function renderOrderFilters() {
+    const el = document.getElementById("order-status-filters");
+    if (!el) return;
+    const statuses = ["all", "new", "needs clarification", "packed", "delivered"];
+    el.innerHTML = "";
+    statuses.forEach((st) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tab-btn ${state.selectedOrderStatus === st ? "active" : ""}`;
+      btn.textContent = st === "all" ? "All Statuses" : st;
+      btn.onclick = () => {
+        state.selectedOrderStatus = st;
+        renderOrdersAndDecisions();
+      };
+      el.appendChild(btn);
+    });
+  }
+
   function renderOrdersAndDecisions() {
+    renderOrderFilters();
     const list = document.getElementById("decisions-list");
     if (!list) return;
     document.getElementById("active-area-badge").textContent = state.selectedArea;
     list.innerHTML = "";
 
+    const catalogOpts = (state.data.catalog || [])
+      .map((p) => `<option value="${escapeHtml(p.sku)}">${escapeHtml(p.name)} (${escapeHtml(p.sku)})</option>`)
+      .join("");
+
     (state.data.decisions_queue || []).forEach((d) => {
       const box = document.createElement("div");
       box.className = "item-box flagged";
       box.innerHTML = `
-        <div class="item-meta">OWNER DECISION · ${d.type} (${d.id})</div>
-        <strong>${d.question}</strong>
-        <p class="muted">From: ${d.sender} — ${d.message || ""}</p>
-        <div style="display:flex;gap:8px;margin-top:6px;">
-          <button class="tab-btn active" type="button" onclick="window.handleOrderStatus('${d.order_id || ""}', 'packed', '${d.id}')">One-Tap Approve</button>
+        <div class="item-meta">NEEDS YOUR DECISION · ${escapeHtml(d.type)} (${escapeHtml(d.id)})</div>
+        <strong>${escapeHtml(d.question)}</strong>
+        <p class="muted">From: ${escapeHtml(d.sender)} ${d.message ? `— ${escapeHtml(d.message)}` : ""}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button class="tab-btn active" type="button" onclick="window.handleOrderStatus('${escapeHtml(d.order_id || "")}', 'packed', '${escapeHtml(d.id)}', 'approve')">One-Tap Approve</button>
+          <button class="tab-btn" type="button" onclick="window.handleOrderStatus('${escapeHtml(d.order_id || "")}', 'new', '${escapeHtml(d.id)}', 'reject')">Hold / Reject</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+          <input id="teach-alias-${escapeHtml(d.id)}" class="inline-input" type="text" placeholder="Keyword (e.g. chawal)" style="width:140px;" />
+          <select id="teach-sku-${escapeHtml(d.id)}" class="inline-input">${catalogOpts}</select>
+          <button class="tab-btn" type="button" onclick="window.teachBotPreference('${escapeHtml(d.id)}', '${escapeHtml(d.sender)}')">Correct & Teach Bot</button>
         </div>
       `;
       list.appendChild(box);
     });
 
-    const orders = state.data.orders || [];
+    const orders = (state.data.orders || []).filter((o) =>
+      state.selectedOrderStatus === "all" || String(o.status).toLowerCase() === state.selectedOrderStatus
+    );
+
     if (!orders.length && !(state.data.decisions_queue || []).length) {
-      list.innerHTML = `<div class="item-box"><span class="muted">No orders yet. Send a customer message above to start.</span></div>`;
+      list.innerHTML = `<div class="item-box"><span class="muted">No orders matching "${escapeHtml(state.selectedOrderStatus)}".</span></div>`;
       return;
     }
 
     orders.slice().reverse().forEach((o) => {
       const linesHtml = (o.lines || [])
-        .map((l) => `<li>${l.qty} ${l.unit} <strong>${l.name}</strong> — Rs ${l.line_total} ${l.changed ? "<code>UPDATED</code>" : ""}</li>`)
+        .map((l) => `<li>${l.qty} ${escapeHtml(l.unit)} <strong>${escapeHtml(l.name)}</strong> — Rs ${l.line_total} ${l.discount_applied ? "<code>BULK</code>" : ""} ${l.changed ? "<code>UPDATED</code>" : ""}</li>`)
         .join("");
+      const removedHtml = (o.removed_items && o.removed_items.length)
+        ? `<p class="reason-text">Removed in v${o.version}: ${escapeHtml(o.removed_items.join(", "))}</p>`
+        : "";
 
       const box = document.createElement("div");
       box.className = "item-box";
       box.innerHTML = `
-        <div class="item-meta">${o.order_id} · v${o.version || 1} · STATUS: ${String(o.status).toUpperCase()} · TOTAL: Rs ${o.total}</div>
-        <strong>${o.customer_name} (${o.phone})</strong>
+        <div class="item-meta">${escapeHtml(o.order_id)} · v${o.version || 1} · STATUS: ${escapeHtml(String(o.status).toUpperCase())} · DELIVERY: ${escapeHtml(o.delivery_schedule || "standard")} · TOTAL: Rs ${o.total}</div>
+        <strong>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</strong>
         <ul style="padding-left:18px;font-size:0.86rem;color:#cbd5e1;">${linesHtml}</ul>
-        ${o.question ? `<p class="reason-text">Clarification: ${o.question}</p>` : ""}
-        <p class="muted" style="font-size:0.8rem;">WhatsApp: ${o.whatsapp_summary || ""}</p>
+        ${removedHtml}
+        ${o.question ? `<p class="reason-text">Clarification: ${escapeHtml(o.question)}</p>` : ""}
+        <p class="muted" style="font-size:0.8rem;">WhatsApp: ${escapeHtml(o.whatsapp_summary || "")}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-          <button class="tab-btn" type="button" onclick="window.handleOrderStatus('${o.order_id}', 'packed')">Mark Packed</button>
-          <button class="tab-btn" type="button" onclick="window.handleOrderStatus('${o.order_id}', 'delivered')">Mark Delivered</button>
-          <a class="tab-btn active" href="/api/export/pdf/${o.order_id}" target="_blank">Download PDF</a>
+          <button class="tab-btn" type="button" onclick="window.handleOrderStatus('${escapeHtml(o.order_id)}', 'packed')">Mark Packed</button>
+          <button class="tab-btn" type="button" onclick="window.handleOrderStatus('${escapeHtml(o.order_id)}', 'delivered')">Mark Delivered</button>
+          <a class="tab-btn active" href="/api/export/pdf/${escapeHtml(o.order_id)}?lang=en" target="_blank">PDF (EN)</a>
+          <a class="tab-btn" href="/api/export/pdf/${escapeHtml(o.order_id)}?lang=ur" target="_blank">PDF (UR)</a>
         </div>
       `;
       list.appendChild(box);
@@ -196,31 +358,51 @@
   }
 
   function renderFlaggedAndStock() {
+    const banner = document.getElementById("low-stock-banner");
     const list = document.getElementById("flagged-list");
     if (!list) return;
     list.innerHTML = "";
 
-    (state.data.flagged_messages || []).slice().reverse().forEach((msg) => {
-      const box = document.createElement("div");
-      box.className = "item-box flagged";
-      box.innerHTML = `
-        <div class="item-meta">${msg.status} · ${msg.sender} (${msg.id})</div>
-        <p>${msg.text}</p>
-        <p class="reason-text">Reason: ${msg.reason}</p>
-      `;
-      list.appendChild(box);
-    });
+    const lowItems = (state.data.catalog || []).filter((p) => Number(p.stock) <= 5);
+    if (banner) {
+      banner.innerHTML = lowItems.length
+        ? `<div class="alert-banner"><strong>Low / Out-of-Stock Alerts (${lowItems.length}):</strong> ${lowItems.map((p) => `${escapeHtml(p.name)} (${p.stock} ${escapeHtml(p.unit)})`).join(" · ")}</div>`
+        : "";
+    }
 
-    (state.data.catalog || []).forEach((prod) => {
-      const box = document.createElement("div");
-      box.className = "item-box";
-      box.innerHTML = `
-        <div class="item-meta">${prod.sku} · STOCK: ${prod.stock} ${prod.unit}</div>
-        <strong>${prod.name} — Rs ${prod.price} / ${prod.unit}</strong>
-        <p class="muted">Aliases: ${(prod.aliases || []).join(", ")}</p>
-      `;
-      list.appendChild(box);
-    });
+    if (state.selectedArea !== "stock") {
+      (state.data.flagged_messages || []).slice().reverse().forEach((msg) => {
+        const box = document.createElement("div");
+        box.className = "item-box flagged";
+        box.innerHTML = `
+          <div class="item-meta">${escapeHtml(msg.status)} · ${escapeHtml(msg.sender)} (${escapeHtml(msg.id)})</div>
+          <p>${escapeHtml(msg.text)}</p>
+          <p class="reason-text">Reason: ${escapeHtml(msg.reason)}</p>
+        `;
+        list.appendChild(box);
+      });
+    }
+
+    if (state.selectedArea !== "guardrails") {
+      (state.data.catalog || []).forEach((prod) => {
+        const isLow = Number(prod.stock) <= 5;
+        const box = document.createElement("div");
+        box.className = `item-box ${isLow ? "flagged" : ""}`;
+        box.innerHTML = `
+          <div class="item-meta">${escapeHtml(prod.sku)} · CATEGORY: ${escapeHtml(prod.category || "general")} · STOCK: ${prod.stock} ${escapeHtml(prod.unit)}</div>
+          <strong>${escapeHtml(prod.name)} — Rs ${prod.price} / ${escapeHtml(prod.unit)}</strong>
+          <p class="muted">Aliases: ${escapeHtml((prod.aliases || []).join(", "))}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;">
+            <label class="chip-label">Price:</label>
+            <input id="price-${escapeHtml(prod.sku)}" class="inline-input" type="number" step="1" value="${prod.price}" style="width:86px;" />
+            <label class="chip-label">Stock:</label>
+            <input id="stock-${escapeHtml(prod.sku)}" class="inline-input" type="number" step="0.5" value="${prod.stock}" style="width:80px;" />
+            <button class="tab-btn" type="button" onclick="window.updateCatalogItem('${escapeHtml(prod.sku)}')">Save</button>
+          </div>
+        `;
+        list.appendChild(box);
+      });
+    }
   }
 
   function renderTrace() {
@@ -231,11 +413,11 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>#${t.callNumber}</td>
-        <td><code>${t.model}</code></td>
-        <td><code>${t.area}</code></td>
+        <td><code>${escapeHtml(t.model)}</code></td>
+        <td><code>${escapeHtml(t.area)}</code></td>
         <td>
-          <div><strong>In:</strong> ${t.inputPreview}</div>
-          <div class="muted"><strong>Out:</strong> <code>${t.outputPreview}</code></div>
+          <div><strong>In:</strong> ${escapeHtml(t.inputPreview)}</div>
+          <div class="muted"><strong>Out:</strong> <code>${escapeHtml(t.outputPreview)}</code></div>
         </td>
         <td><strong>${t.totalTokens}</strong> <span class="muted">(${t.inputTokens} / ${t.outputTokens})</span></td>
       `;
@@ -245,6 +427,7 @@
 
   function renderAll() {
     renderHeader();
+    renderChat();
     renderTabs();
     renderCards();
     renderOrdersAndDecisions();
@@ -256,30 +439,11 @@
   if (formEl) {
     formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const phone = document.getElementById("phone-input").value.trim();
-      const text = document.getElementById("text-input").value.trim();
-      const is_update = document.getElementById("is-update-check").checked;
+      const inputEl = document.getElementById("text-input");
+      const text = inputEl ? inputEl.value.trim() : "";
       if (!text) return;
-
-      const res = await fetch("/api/message", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, text, is_update })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        state.data = json.state;
-        showBotReply(json);
-        const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
-  }
-
-  renderAll();
-      } else {
-        const errText = await res.text();
-        document.getElementById("bot-reply-text").textContent = `Error (${res.status}): ${errText}`;
-      }
+      inputEl.value = "";
+      await sendTextMessage(text);
     });
   }
 
@@ -293,19 +457,14 @@
     if (box) box.textContent = pendingLabel;
     const fd = new FormData();
     fd.append("file", fileInput.files[0]);
-    fd.append("phone", document.getElementById("phone-input").value.trim());
-    fd.append("is_update", String(document.getElementById("is-update-check").checked));
+    fd.append("phone", getActivePhone());
+    fd.append("is_update", String(Boolean(document.getElementById("is-update-check")?.checked)));
     const res = await fetch(endpoint, { method: "POST", body: fd });
     if (res.ok) {
       const json = await res.json();
       state.data = json.state;
       showBotReply(json);
-      const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
-  }
-
-  renderAll();
+      renderAll();
     } else if (box) {
       const errText = await res.text();
       box.textContent = `Error (${res.status}): ${errText}`;
@@ -329,19 +488,17 @@
       if (res.ok) {
         const json = await res.json();
         state.data = json.state;
-        const phoneEl = document.getElementById("phone-input");
-  if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
-  }
-
-  renderAll();
+        renderAll();
       }
     });
   }
 
   const phoneEl = document.getElementById("phone-input");
   if (phoneEl) {
-    phoneEl.addEventListener("input", () => renderCards());
+    phoneEl.addEventListener("input", () => {
+      renderCards();
+      renderChat();
+    });
   }
 
   renderAll();

@@ -41,8 +41,8 @@
     <section class="panel dc-card">
       <div class="panel-head">
         <div>
-          <h2>Customer Input Simulator</h2>
-          <p class="panel-sub">Test text, voice note (.wav/.mp3/.m4a), or handwritten list photo</p>
+          <h2>Customer WhatsApp Chatbot</h2>
+          <p class="panel-sub">Chat via text, voice note (.wav/.mp3/.m4a), or handwritten list photo — one clear question at a time</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a id="ledger-link" class="tab-btn active" href="/api/export/ledger" download>Export CSV Ledger</a>
@@ -50,13 +50,22 @@
         </div>
       </div>
 
+      <div id="chat-thread" class="chat-thread">
+        <div class="chat-bubble bot">
+          <span class="chat-meta">BOT · READY</span>
+          <span>Assalam-o-Alaikum! Send your kiryana order in Urdu, Roman Urdu, or English (text, voice note, or photo).</span>
+        </div>
+      </div>
+
+      <div id="quick-replies-bar" class="quick-replies"></div>
+
       <form id="msg-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;">
         <div>
           <label class="chip-label" for="phone-input">CUSTOMER PHONE</label>
           <input id="phone-input" type="text" value="+92-300-5550192" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
         </div>
         <div style="grid-column:span 2;min-width:240px;">
-          <label class="chip-label" for="text-input">MESSAGE / EDIT / COMPLAINT</label>
+          <label class="chip-label" for="text-input">MESSAGE / CLARIFICATION / EDIT / COMPLAINT</label>
           <input id="text-input" type="text" placeholder="2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
         </div>
         <div style="display:flex;align-items:center;gap:8px;padding-bottom:8px;">
@@ -86,7 +95,7 @@
       </div>
 
       <div id="bot-reply-box" class="item-box" style="margin-top:6px;">
-        <div class="item-meta">LATEST BOT RESPONSE / WHATSAPP PREVIEW</div>
+        <div class="item-meta">LATEST PIPELINE & WHATSAPP OUTPUT</div>
         <div id="bot-reply-text" class="muted">Ready to process incoming orders.</div>
       </div>
     </section>
@@ -99,21 +108,23 @@
         <div class="panel-head">
           <div>
             <h2>Live Orders Board & Decisions</h2>
-            <p class="panel-sub">Order statuses, WhatsApp output, PDF export & one-tap queue</p>
+            <p class="panel-sub">Filter by status, WhatsApp v1/v2 output, EN/UR PDF export & one-tap approve/teach</p>
           </div>
           <span id="active-area-badge" class="badge">all</span>
         </div>
+        <div id="order-status-filters" class="quick-replies"></div>
         <div id="decisions-list" class="stack-list"></div>
       </section>
 
       <section class="panel dc-card">
         <div class="panel-head">
           <div>
-            <h2>Risk Flags & Live Stock</h2>
-            <p class="panel-sub">Anomalies, duplicates, complaints & current SKU stock</p>
+            <h2>Low-Stock Alerts, Risk Guard & Daily Prices</h2>
+            <p class="panel-sub">Anomalies, duplicates, unit conflicts, low-stock alerts & live SKU price/stock control</p>
           </div>
           <span class="badge warn">Rule Guard</span>
         </div>
+        <div id="low-stock-banner"></div>
         <div id="flagged-list" class="stack-list"></div>
       </section>
     </main>
