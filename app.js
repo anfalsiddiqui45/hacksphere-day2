@@ -1,5 +1,6 @@
 (function () {
   const state = {
+    currentRole: null,
     selectedArea: "all",
     selectedOrderStatus: "all",
     data: {
@@ -477,6 +478,84 @@
     });
   }
 
+  function applyRoleView() {
+    const gate = document.getElementById("role-gate");
+    const userView = document.getElementById("user-view");
+    const adminView = document.getElementById("admin-view");
+    if (gate) gate.classList.toggle("hidden", state.currentRole !== null);
+    if (userView) userView.classList.toggle("hidden", state.currentRole !== "user");
+    if (adminView) adminView.classList.toggle("hidden", state.currentRole !== "admin");
+  }
+
+  function selectRole(role) {
+    state.currentRole = role === "user" || role === "admin" ? role : null;
+    const targetHash = state.currentRole ? `#${state.currentRole}` : "";
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, "", targetHash || window.location.pathname);
+    }
+    applyRoleView();
+    renderAll();
+    if (state.currentRole) {
+      refreshState();
+    }
+  }
+
+  function syncRoleFromHash() {
+    const h = (window.location.hash || "").replace("#", "").toLowerCase();
+    state.currentRole = h === "user" || h === "admin" ? h : null;
+    applyRoleView();
+  }
+
+  function renderUserView() {
+    const phone = getActivePhone();
+    const cust = (state.data.customers || {})[phone];
+    const banner = document.getElementById("user-memory-banner");
+    if (banner) {
+      if (cust) {
+        const lastItems = (cust.last_order && cust.last_order.items) || [];
+        const lastText = lastItems.length
+          ? lastItems.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(", ")
+          : "None yet";
+        const prefs = cust.preferred_items
+          ? Object.entries(cust.preferred_items).map(([k, v]) => `${k} → ${v}`).join(", ")
+          : "None";
+        banner.classList.remove("hidden");
+        banner.innerHTML = `<strong>Welcome back, ${escapeHtml(cust.name)}</strong> · Credit: Rs ${Number(cust.credit_balance || 0).toLocaleString()} / ${Number(cust.credit_limit || 0).toLocaleString()} · Usual Brands: ${escapeHtml(prefs)} · Last Order: ${escapeHtml(lastText)}`;
+      } else {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+      }
+    }
+
+    const list = document.getElementById("user-orders-list");
+    if (!list) return;
+    list.innerHTML = "";
+    const myOrders = (state.data.orders || []).filter((o) => o.phone === phone);
+    if (!myOrders.length) {
+      list.innerHTML = `<div class="item-box"><span class="muted">No orders yet for ${escapeHtml(phone)}. Send a message in the chatbot to place an order!</span></div>`;
+      return;
+    }
+
+    myOrders.slice().reverse().forEach((o) => {
+      const linesHtml = (o.lines || [])
+        .map((l) => `<li>${l.qty} ${escapeHtml(l.unit)} <strong>${escapeHtml(l.name)}</strong> — Rs ${l.line_total} ${l.changed ? "<code>UPDATED</code>" : ""}</li>`)
+        .join("");
+      const box = document.createElement("div");
+      box.className = "item-box";
+      box.innerHTML = `
+        <div class="item-meta">${escapeHtml(o.order_id)} · v${o.version || 1} · STATUS: ${escapeHtml(String(o.status).toUpperCase())} · DELIVERY: ${escapeHtml(o.delivery_schedule || "standard")} · TOTAL: Rs ${o.total}</div>
+        <ul style="padding-left:18px;font-size:0.86rem;color:var(--text-secondary);">${linesHtml}</ul>
+        ${o.question ? `<p class="reason-text">Clarification: ${escapeHtml(o.question)}</p>` : ""}
+        <p class="muted" style="font-size:0.8rem;">WhatsApp: ${escapeHtml(o.whatsapp_summary || "")}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <a class="tab-btn active" href="/api/export/pdf/${escapeHtml(o.order_id)}?lang=en" target="_blank">Download PDF (EN)</a>
+          <a class="tab-btn" href="/api/export/pdf/${escapeHtml(o.order_id)}?lang=ur" target="_blank">Download PDF (UR)</a>
+        </div>
+      `;
+      list.appendChild(box);
+    });
+  }
+
   function applyViewFilter() {
     const ordersPanel = document.getElementById("orders-panel");
     const stockPanel = document.getElementById("stock-panel");
@@ -488,8 +567,10 @@
   }
 
   function renderAll() {
+    applyRoleView();
     renderHeader();
     renderChat();
+    renderUserView();
     renderTabs();
     renderCards();
     renderOrdersAndDecisions();
@@ -565,8 +646,25 @@
     phoneEl.addEventListener("input", () => {
       renderCards();
       renderChat();
+      renderUserView();
     });
   }
+
+  document.getElementById("choose-user-btn")?.addEventListener("click", () => selectRole("user"));
+  document.getElementById("choose-admin-btn")?.addEventListener("click", () => selectRole("admin"));
+  document.querySelectorAll(".switch-role-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectRole(null));
+  });
+  document.querySelectorAll(".goto-admin-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectRole("admin"));
+  });
+  document.querySelectorAll(".goto-user-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectRole("user"));
+  });
+  window.addEventListener("hashchange", () => {
+    syncRoleFromHash();
+    renderAll();
+  });
 
   document.querySelectorAll(".sample-chip[data-sample]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -577,6 +675,7 @@
     });
   });
 
+  syncRoleFromHash();
   renderAll();
   refreshState();
 })();

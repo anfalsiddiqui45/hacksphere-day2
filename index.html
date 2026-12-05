@@ -7,60 +7,84 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar dc-card">
-      <div class="hero-copy">
+    <!-- ROLE SELECTION GATE -->
+    <section id="role-gate" class="role-gate">
+      <div class="role-gate-head">
         <div class="dc-pill">
           <span class="dot"></span>
-          <span>WHATSAPP OPS · FASTAPI + GROQ</span>
+          <span>KIRYANA & WHOLESALE OPS · SELECT WORKSPACE</span>
         </div>
-        <h1 id="event-title">Kiryana & Wholesale Command Center</h1>
-        <p id="event-subtitle" class="muted">Multi-input customer chatbot, live inventory, guardrails & owner decisions</p>
+        <h1>Choose Your View</h1>
+        <p class="muted">Select Customer (User) to place orders via WhatsApp chatbot, or Store Owner (Admin) to manage orders, stock, guardrails, and invoices.</p>
       </div>
 
-      <div class="topbar-actions">
-        <div class="token-summary">
-          <div class="stat-chip">
-            <span class="chip-label">FULL RUN TOKENS</span>
-            <strong id="total-run-tokens">0</strong>
+      <div class="role-cards">
+        <button id="choose-user-btn" class="role-card" type="button">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <span class="role-icon">💬</span>
+            <div>
+              <h2>Customer (User)</h2>
+              <p class="muted" style="margin-top:4px;">Chat in Urdu, Roman Urdu, or English via text, voice notes, or handwritten list photos. Confirm repeat orders, track your status, and download invoices.</p>
+            </div>
           </div>
-          <div class="stat-chip accent-chip">
-            <span class="chip-label">LATEST UPDATE</span>
-            <strong id="latest-update-tokens">0</strong>
+          <span class="tab-btn active" style="width:fit-content;">Open Customer Chatbot →</span>
+        </button>
+
+        <button id="choose-admin-btn" class="role-card" type="button">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <span class="role-icon admin">🛡️</span>
+            <div>
+              <h2>Store Owner (Admin)</h2>
+              <p class="muted" style="margin-top:4px;">Live orders board, “needs your decision” queue, one-tap approve & bot learning, low-stock alerts, daily prices, CSV ledger, and model trace.</p>
+            </div>
           </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a id="ledger-link" class="tab-btn active" href="/api/export/ledger" download>Export CSV Ledger</a>
-          <button id="reset-btn" class="tab-btn" type="button">Reset Seed State</button>
-        </div>
+          <span class="tab-btn active" style="width:fit-content;">Open Admin Dashboard →</span>
+        </button>
       </div>
-    </header>
+    </section>
 
-    <section id="area-cards" class="cards-grid"></section>
+    <!-- CUSTOMER (USER) VIEW -->
+    <section id="user-view" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+      <header class="topbar dc-card">
+        <div class="hero-copy">
+          <div class="dc-pill">
+            <span class="dot"></span>
+            <span>CUSTOMER VIEW · WHATSAPP ORDER BOT</span>
+          </div>
+          <h1>Kiryana Customer Assistant</h1>
+          <p class="muted">Send text, voice notes, or shopping list photos — one clear question at a time</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="tab-btn switch-role-btn" type="button">← Switch Role</button>
+          <button class="tab-btn active goto-admin-btn" type="button">Switch to Admin</button>
+        </div>
+      </header>
 
-    <div class="workspace-grid">
-      <aside class="chat-column">
+      <div id="user-memory-banner" class="alert-banner hidden"></div>
+
+      <div class="user-layout">
         <section class="panel dc-card">
           <div class="panel-head">
             <div>
-              <h2>Customer WhatsApp Chatbot</h2>
-              <p class="panel-sub">Text, voice notes, or handwritten photos — one clear question at a time</p>
+              <h2>WhatsApp Chatbot</h2>
+              <p class="panel-sub">Urdu, Roman Urdu, and English supported</p>
             </div>
-            <span class="badge info">Live Chat</span>
+            <span class="badge info">Online</span>
           </div>
 
           <div class="chat-widget">
             <div class="chat-topbar">
               <div style="display:flex;align-items:center;gap:8px;">
-                <label class="chip-label" for="phone-input">PHONE</label>
-                <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:155px;" />
+                <label class="chip-label" for="phone-input">YOUR PHONE</label>
+                <input id="phone-input" class="inline-input" type="text" value="+92-300-5550192" style="width:160px;" />
               </div>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" class="muted">
                 <input id="is-update-check" type="checkbox" />
-                <span>Live Update</span>
+                <span>Edit / Update</span>
               </label>
             </div>
 
@@ -100,13 +124,59 @@
           </div>
 
           <div id="bot-reply-box" class="item-box">
-            <div class="item-meta">LATEST PIPELINE & WHATSAPP OUTPUT</div>
-            <div id="bot-reply-text" class="muted">Ready to process incoming orders.</div>
+            <div class="item-meta">LATEST BOT SUMMARY</div>
+            <div id="bot-reply-text" class="muted">Ready to process your order.</div>
           </div>
         </section>
-      </aside>
 
-      <main class="ops-column">
+        <section class="panel dc-card">
+          <div class="panel-head">
+            <div>
+              <h2>My Orders & Invoices</h2>
+              <p class="panel-sub">Your live order status, WhatsApp summary & downloadable English/Urdu PDF bills</p>
+            </div>
+            <span class="badge">Customer History</span>
+          </div>
+          <div id="user-orders-list" class="stack-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- STORE OWNER (ADMIN) VIEW -->
+    <section id="admin-view" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+      <header class="topbar dc-card">
+        <div class="hero-copy">
+          <div class="dc-pill">
+            <span class="dot"></span>
+            <span>ADMIN VIEW · OWNER COMMAND CENTER</span>
+          </div>
+          <h1 id="event-title">Kiryana & Wholesale Ops Dashboard</h1>
+          <p id="event-subtitle" class="muted">Live orders, owner decision queue, inventory & daily prices, risk guardrails & trace</p>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="token-summary">
+            <div class="stat-chip">
+              <span class="chip-label">FULL RUN TOKENS</span>
+              <strong id="total-run-tokens">0</strong>
+            </div>
+            <div class="stat-chip accent-chip">
+              <span class="chip-label">LATEST UPDATE</span>
+              <strong id="latest-update-tokens">0</strong>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="ledger-link" class="tab-btn active" href="/api/export/ledger" download>Export CSV Ledger</a>
+            <button id="reset-btn" class="tab-btn" type="button">Reset Seed State</button>
+            <button class="tab-btn switch-role-btn" type="button">← Switch Role</button>
+            <button class="tab-btn goto-user-btn" type="button">Customer View</button>
+          </div>
+        </div>
+      </header>
+
+      <section id="area-cards" class="cards-grid"></section>
+
+      <div class="ops-column">
         <div class="ops-toolbar">
           <nav id="area-tabs" class="tabs-bar" aria-label="View Filters"></nav>
           <span id="active-area-badge" class="badge">all</span>
@@ -158,10 +228,10 @@
             </table>
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </section>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
