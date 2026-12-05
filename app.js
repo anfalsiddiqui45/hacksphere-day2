@@ -29,6 +29,28 @@
     return el ? el.value.trim() : "+92-300-5550192";
   }
 
+  function validatePhone(rawPhone) {
+    const raw = String(rawPhone || "").trim();
+    if (raw && !/^\+?[0-9\s().-]+$/.test(raw)) {
+      return { valid: false, message: "Use digits and an optional leading + for your phone number." };
+    }
+    let digits = raw.replace(/\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.startsWith("03") && digits.length === 11) digits = `92${digits.slice(1)}`;
+    else if (digits.startsWith("3") && digits.length === 10) digits = `92${digits}`;
+    if (!digits) return { valid: false, message: "Enter your phone number before sending a message." };
+    if (digits.startsWith("923") && digits.length !== 12) {
+      return { valid: false, message: "Enter a valid Pakistani mobile number, such as +92-300-5550192." };
+    }
+    if (digits.length < 10 || digits.length > 15 || digits.startsWith("0") || new Set(digits).size <= 1) {
+      return { valid: false, message: "Enter a valid phone number with country code." };
+    }
+    const normalized = digits.startsWith("92") && digits.length === 12
+      ? `+92-${digits.slice(2, 5)}-${digits.slice(5)}`
+      : `+${digits}`;
+    return { valid: true, normalized };
+  }
+
   function appendLocalChatError(message) {
     const thread = document.getElementById("chat-thread");
     const box = document.getElementById("bot-reply-text");
@@ -59,6 +81,12 @@
   function showBotReply(payload) {
     const box = document.getElementById("bot-reply-text");
     if (!box || !payload) return;
+    const phoneHistory = (state.data.chat_history || {})[getActivePhone()] || [];
+    const lastBotReply = [...phoneHistory].reverse().find((msg) => msg.role === "bot");
+    if (lastBotReply) {
+      box.textContent = lastBotReply.text;
+      return;
+    }
     const r = payload.result || {};
     const parts = [];
     if (r.pipeline) {
@@ -82,7 +110,14 @@
   }
 
   async function sendTextMessage(text) {
-    const phone = getActivePhone();
+    const phoneCheck = validatePhone(getActivePhone());
+    if (!phoneCheck.valid) {
+      appendLocalChatError(phoneCheck.message);
+      return;
+    }
+    const phone = phoneCheck.normalized;
+    const phoneInput = document.getElementById("phone-input");
+    if (phoneInput) phoneInput.value = phone;
     const is_update = Boolean(document.getElementById("is-update-check")?.checked);
     const box = document.getElementById("bot-reply-text");
     const thread = document.getElementById("chat-thread");
@@ -205,7 +240,7 @@
       thread.innerHTML = `
         <div class="chat-bubble bot">
           <span class="chat-meta">BOT · READY (${escapeHtml(phone)})</span>
-          <span>Assalam-o-Alaikum! Send your kiryana order in Urdu, Roman Urdu, or English (text, voice note, or photo).</span>
+          <span>Assalam-o-Alaikum! Send your kiryana order in Pashto, Urdu, Roman Urdu, or English (text, voice note, or photo).</span>
         </div>
       `;
       return;
@@ -592,6 +627,13 @@
   }
 
   async function sendMediaUpload(endpoint, fileInputId, pendingLabel) {
+    const phoneCheck = validatePhone(getActivePhone());
+    if (!phoneCheck.valid) {
+      appendLocalChatError(phoneCheck.message);
+      return;
+    }
+    const phoneInput = document.getElementById("phone-input");
+    if (phoneInput) phoneInput.value = phoneCheck.normalized;
     const fileInput = document.getElementById(fileInputId);
     const box = document.getElementById("bot-reply-text");
     if (!fileInput || !fileInput.files.length) {
@@ -601,7 +643,7 @@
     if (box) box.textContent = pendingLabel;
     const fd = new FormData();
     fd.append("file", fileInput.files[0]);
-    fd.append("phone", getActivePhone());
+    fd.append("phone", phoneCheck.normalized);
     fd.append("is_update", String(Boolean(document.getElementById("is-update-check")?.checked)));
     try {
       const res = await fetch(endpoint, { method: "POST", body: fd });

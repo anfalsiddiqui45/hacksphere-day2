@@ -55,6 +55,12 @@ ROMAN_URDU_MARKERS = {
     "mera", "meri", "mere", "pichla", "pehlay", "pehle", "abhi", "jaldi", "haan",
 }
 
+PASHTO_SCRIPT_MARKERS = set("ټډړږښڅځګڼېۍۀ")
+ROMAN_PASHTO_MARKERS = {
+    "pashto", "pushto", "pukhto", "sanga", "tsanga", "za", "zama", "sta",
+    "staso", "ghwari", "ghwaram", "manana", "kor", "wakhla", "pukhtana",
+}
+
 ENGLISH_MARKERS = {
     "kg", "g", "gram", "grams", "liter", "litre", "pack", "packs", "dozen", "piece",
     "pieces", "rice", "milk", "egg", "eggs", "sugar", "tea", "whitener", "order",
@@ -116,10 +122,10 @@ REPEAT_ORDER_PHRASES = (
 )
 
 SEMANTIC_CONCEPTS = {
-    "rice": {"chawal", "rice", "basmati", "sella", "broken", "tota", "biryani", "pulao", "grain"},
-    "milk": {"doodh", "milk", "olpers", "olper's", "tarang", "chai", "tea", "whitener", "dairy"},
-    "eggs": {"anday", "anda", "egg", "eggs"},
-    "sugar": {"cheeni", "chini", "sugar", "meetha", "sweet"},
+    "rice": {"chawal", "rice", "basmati", "sella", "broken", "tota", "biryani", "pulao", "grain", "وریجې", "وريجې", "وریجی"},
+    "milk": {"doodh", "milk", "olpers", "olper's", "tarang", "chai", "tea", "whitener", "dairy", "شیدې", "شيدي"},
+    "eggs": {"anday", "anda", "egg", "eggs", "هګۍ", "هګی"},
+    "sugar": {"cheeni", "chini", "sugar", "meetha", "sweet", "بوره"},
 }
 
 PRICE_DISPUTE_KEYWORDS = [
@@ -161,8 +167,14 @@ def init_state() -> Dict[str, Any]:
         for seed_item in catalog:
             if seed_item["sku"] not in existing_by_sku:
                 existing.setdefault("catalog", []).append(seed_item)
-            elif "category" not in existing_by_sku[seed_item["sku"]] and "category" in seed_item:
-                existing_by_sku[seed_item["sku"]]["category"] = seed_item["category"]
+            else:
+                current = existing_by_sku[seed_item["sku"]]
+                if "category" not in current and "category" in seed_item:
+                    current["category"] = seed_item["category"]
+                aliases = current.setdefault("aliases", [])
+                for alias in seed_item.get("aliases", []):
+                    if alias not in aliases:
+                        aliases.append(alias)
         existing.setdefault("pending_clarifications", {})
         existing.setdefault("chat_history", {})
         return existing
@@ -223,30 +235,63 @@ def _record_trace(
         state["latest_update_tokens"] += tot_tok
 
 
+def normalize_and_validate_phone(raw_phone: str) -> Dict[str, Any]:
+    """Validate and normalize a customer phone before accepting chat input."""
+    raw = (raw_phone or "").strip()
+    if raw and not re.fullmatch(r"\+?[0-9\s().-]+", raw):
+        return {"valid": False, "digits": "", "normalized": raw, "reason": "Use digits and an optional leading + for your phone number."}
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if digits.startswith("03") and len(digits) == 11:
+        digits = "92" + digits[1:]
+    elif digits.startswith("3") and len(digits) == 10:
+        digits = "92" + digits
+
+    if not digits:
+        return {"valid": False, "digits": "", "normalized": "", "reason": "Enter your phone number before sending a message."}
+    if digits.startswith("923") and len(digits) != 12:
+        return {"valid": False, "digits": digits, "normalized": raw, "reason": "Enter a valid Pakistani mobile number, such as +92-300-5550192."}
+    if len(digits) < 10 or len(digits) > 15 or digits.startswith("0"):
+        return {"valid": False, "digits": digits, "normalized": raw, "reason": "Enter a valid phone number with country code."}
+    if len(set(digits)) <= 1:
+        return {"valid": False, "digits": digits, "normalized": raw, "reason": "Enter a valid phone number."}
+
+    normalized = f"+92-{digits[2:5]}-{digits[5:]}" if digits.startswith("92") and len(digits) == 12 else f"+{digits}"
+    return {"valid": True, "digits": digits, "normalized": normalized, "reason": "Valid phone number."}
+
+
 def detect_language(text: str) -> Dict[str, Any]:
-    """Detect Urdu script, Roman Urdu, and English in incoming customer text."""
+    """Detect Pashto, Urdu, Roman Urdu, English, and mixed customer text."""
     clean = (text or "").strip()
     if not clean:
         return {
             "primary": "unknown",
             "languages": [],
+            "has_pashto_script": False,
+            "has_roman_pashto": False,
             "has_urdu_script": False,
             "has_roman_urdu": False,
             "has_english": False,
         }
 
-    has_urdu_script = bool(re.search(r"[\u0600-\u06FF]", clean))
+    has_arabic_script = bool(re.search(r"[\u0600-\u06FF]", clean))
+    has_pashto_script = any(char in PASHTO_SCRIPT_MARKERS for char in clean)
+    has_urdu_script = has_arabic_script and not has_pashto_script
     latin_tokens = re.findall(r"[a-zA-Z]+", clean.lower())
+    has_roman_pashto = any(tok in ROMAN_PASHTO_MARKERS for tok in latin_tokens)
     roman_hits = [tok for tok in latin_tokens if tok in ROMAN_URDU_MARKERS]
     english_hits = [tok for tok in latin_tokens if tok in ENGLISH_MARKERS]
 
     # Treat non-marker Latin tokens as weak English/Roman signal only if no Urdu markers dominate
-    has_roman_urdu = len(roman_hits) > 0
+    has_roman_urdu = len(roman_hits) > 0 and not has_roman_pashto
     has_english = len(english_hits) > 0 or (
-        bool(latin_tokens) and not has_roman_urdu and not has_urdu_script
+        bool(latin_tokens) and not has_roman_urdu and not has_roman_pashto and not has_arabic_script
     )
 
     languages: List[str] = []
+    if has_pashto_script or has_roman_pashto:
+        languages.append("pashto")
     if has_urdu_script:
         languages.append("urdu")
     if has_roman_urdu:
@@ -264,6 +309,8 @@ def detect_language(text: str) -> Dict[str, Any]:
     return {
         "primary": primary,
         "languages": languages,
+        "has_pashto_script": has_pashto_script,
+        "has_roman_pashto": has_roman_pashto,
         "has_urdu_script": has_urdu_script,
         "has_roman_urdu": has_roman_urdu,
         "has_english": has_english,
@@ -306,7 +353,10 @@ def _sanitize_extracted_payload(raw: Dict[str, Any], lang_info: Dict[str, Any]) 
 
     edit_action = raw.get("edit_action") if isinstance(raw.get("edit_action"), dict) else {}
     return {
-        "detected_language": raw.get("detected_language") or lang_info["primary"],
+        "detected_language": (
+            "pashto" if "pashto" in lang_info.get("languages", [])
+            else raw.get("detected_language") or lang_info["primary"]
+        ),
         "languages_detected": lang_info["languages"],
         "intent": raw.get("intent") or "new_order",
         "same_as_last": bool(raw.get("same_as_last", False)),
@@ -340,15 +390,16 @@ def call_text_llm(
                     {
                         "role": "system",
                         "content": (
-                            "Extract grocery order intent from Urdu, Roman Urdu, English, or mixed text strictly as JSON. "
+                            "Extract grocery order intent from Pashto, Urdu, Roman Urdu, English, or mixed text strictly as JSON. "
                             "Keys: "
-                            "detected_language ('urdu'|'roman_urdu'|'english'|'mixed'), "
+                            "detected_language ('pashto'|'urdu'|'roman_urdu'|'english'|'mixed'), "
                             "intent ('new_order'|'edit_order'|'complaint_or_other'), "
                             "same_as_last (bool, true ONLY if entire order is 'same as last time'/'the usual'), "
                             "items (list of {item, quantity, unit, brand, confidence (0..1), raw_phrase, use_last_brand (bool)}), "
                             "edit_action ({remove_items:[], set_quantities:[], delivery_shift:null}). "
                             "Rules: convert local words carefully (dedh=1.5, paao=0.25 kg, darjan=12 or dozen). "
                             "If a single item says 'wohi doodh jo pichli baar liya tha', include that item in items with use_last_brand=true and keep same_as_last=false. "
+                            "Pashto may be written in Arabic-based Pashto script or Roman Pashto. Identify the language from the message itself. Understand local grocery names and quantities; return item names in English/catalog-friendly form where possible. "
                             "Keep output concise valid JSON."
                         ),
                     },
@@ -368,8 +419,9 @@ def call_text_llm(
 def transcribe_audio(state: Dict[str, Any], file_path: str, is_update: bool = False) -> str:
     client = _get_groq_client()
     prompt_hint = (
-        "Kiryana grocery order in Urdu, Roman Urdu, or English (often mixed, e.g. '2 kg chawal, dedh dozen anday'). "
-        "Transcribe strictly in Urdu script, Roman Urdu, or English (never Hindi/Devanagari)."
+        "This grocery order may be spoken in Pashto, Urdu, Roman Urdu, English, or a mixture. "
+        "Transcribe it in the speaker's original language and script; do not translate or convert into Hindi/Devanagari. "
+        "Preserve product names, quantities, and units."
     )
     with open(file_path, "rb") as audio_file:
         resp = client.audio.transcriptions.create(
@@ -398,7 +450,7 @@ def extract_from_image(state: Dict[str, Any], file_path: str, is_update: bool = 
     ext = Path(file_path).suffix.lower().lstrip(".")
     mime_type = IMAGE_MIME_TYPES.get(ext, "image/jpeg")
     prompt_text = (
-        "Read this handwritten shopping list (Urdu, Roman Urdu, or English). "
+        "Read this handwritten shopping list (Pashto, Urdu, Roman Urdu, or English). "
         "Transcribe every item, quantity, unit, and brand accurately as clear plain lines without guessing extra items."
     )
     resp = client.chat.completions.create(
@@ -465,7 +517,7 @@ def match_catalog_item(
     from difflib import SequenceMatcher
 
     needle = f"{brand_hint or ''} {raw_item}".strip().lower()
-    needle_tokens = set(re.findall(r"[a-z0-9']+", needle))
+    needle_tokens = set(re.findall(r"[^\W_]+", needle, flags=re.UNICODE))
     matches: List[Dict[str, Any]] = []
     preferred = (customer or {}).get("preferred_items", {})
     last_skus = {it.get("sku") for it in (customer or {}).get("last_order", {}).get("items", [])}
@@ -1178,6 +1230,76 @@ def _format_bot_chat_text(res: Dict[str, Any]) -> str:
     return json.dumps(res)
 
 
+def _preferred_reply_language(lang_info: Dict[str, Any]) -> str:
+    languages = lang_info.get("languages", [])
+    for language in ("pashto", "urdu", "roman_urdu", "english"):
+        if language in languages:
+            return language
+    return "english"
+
+
+def _localize_bot_reply(
+    state: Dict[str, Any],
+    reply: str,
+    quick_replies: Optional[List[str]],
+    language: str,
+    is_update: bool = False,
+) -> tuple[str, Optional[List[str]]]:
+    language_names = {
+        "pashto": "Pashto in Arabic-based Pashto script",
+        "urdu": "Urdu in Urdu script",
+        "roman_urdu": "Roman Urdu written in Latin letters",
+    }
+    target = language_names.get(language)
+    if not target:
+        return reply, quick_replies
+
+    source = {"reply": reply, "quick_replies": quick_replies or []}
+    for model_name in (PRIMARY_MODEL, FALLBACK_MODEL):
+        try:
+            client = _get_groq_client()
+            resp = client.chat.completions.create(
+                model=model_name,
+                temperature=0.1,
+                response_format={"type": "json_object"},
+                max_tokens=350,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            f"Translate the customer-facing reply and quick replies into {target}. "
+                            "Return only JSON with keys reply (string) and quick_replies (array of strings). "
+                            "Keep product and brand names, SKU codes, quantities, currency, and every number exactly unchanged. "
+                            "Do not add facts or change the meaning. Use natural, concise language."
+                        ),
+                    },
+                    {"role": "user", "content": json.dumps(source, ensure_ascii=False)},
+                ],
+            )
+            content = resp.choices[0].message.content or "{}"
+            parsed = json.loads(content)
+            localized_reply = str(parsed.get("reply") or "").strip()
+            if not localized_reply:
+                continue
+            localized_quick = parsed.get("quick_replies")
+            if not isinstance(localized_quick, list) or len(localized_quick) != len(source["quick_replies"]):
+                localized_quick = source["quick_replies"]
+            localized_quick = [str(item) for item in localized_quick]
+            _record_trace(
+                state,
+                model_name,
+                "reply_localization",
+                json.dumps(source, ensure_ascii=False),
+                content,
+                resp.usage,
+                is_update=is_update,
+            )
+            return localized_reply, localized_quick
+        except Exception:
+            continue
+    return reply, quick_replies
+
+
 def process_incoming_message(
     state: Dict[str, Any],
     phone: str,
@@ -1187,6 +1309,14 @@ def process_incoming_message(
     input_modality: str = "text",
 ) -> Dict[str, Any]:
     now_ts = now_ts or time.time()
+    phone_check = normalize_and_validate_phone(phone)
+    if not phone_check["valid"]:
+        return {
+            "status": "invalid_phone",
+            "question": phone_check["reason"],
+            "pipeline": {"modality": input_modality, "language_detection": detect_language(raw_text or "")},
+        }
+    phone = phone_check["normalized"]
     clean_text = (raw_text or "").strip()
     if clean_text:
         _append_chat_history(state, phone, "user", clean_text, modality=input_modality)
@@ -1201,7 +1331,33 @@ def process_incoming_message(
     )
 
     pipeline_info = res.get("pipeline") or {}
+    lang_info = pipeline_info.get("language_detection") or detect_language(clean_text)
+    extraction = pipeline_info.get("structured_extraction") or {}
+    extracted_language = extraction.get("detected_language")
+    explicit_input_language = next(
+        (lang for lang in ("pashto", "urdu", "roman_urdu", "english") if lang in lang_info.get("languages", [])),
+        None,
+    )
+    if extracted_language == "pashto":
+        reply_language = "pashto"
+    elif explicit_input_language:
+        reply_language = explicit_input_language
+    elif extracted_language in {"pashto", "urdu", "roman_urdu", "english"}:
+        reply_language = extracted_language
+    else:
+        reply_language = _preferred_reply_language(lang_info)
+    reply_text, localized_quick_replies = _localize_bot_reply(
+        state,
+        _format_bot_chat_text(res),
+        res.get("quick_replies"),
+        reply_language,
+        is_update=is_update,
+    )
+    if localized_quick_replies is not None:
+        res["quick_replies"] = localized_quick_replies
+
     steps_taken = [f"ingest:{input_modality}", f"lang:{(pipeline_info.get('language_detection') or {}).get('primary', 'unknown')}"]
+    steps_taken.append(f"reply:{reply_language}")
     if pipeline_info.get("structured_extraction"):
         steps_taken.append("structured_json_extraction")
     steps_taken.append(f"outcome:{res.get('status', 'unknown')}")
@@ -1217,7 +1373,7 @@ def process_incoming_message(
         model="deterministic-pipeline",
         area="pipeline_audit",
         input_preview=clean_text,
-        output_preview=_format_bot_chat_text(res),
+        output_preview=reply_text,
         usage=None,
         is_update=is_update,
         pipeline_steps=steps_taken,
@@ -1229,7 +1385,7 @@ def process_incoming_message(
         state,
         phone,
         "bot",
-        _format_bot_chat_text(res),
+        reply_text,
         status=res.get("status"),
         quick_replies=res.get("quick_replies"),
         modality=input_modality,

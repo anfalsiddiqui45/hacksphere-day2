@@ -7,7 +7,6 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from fpdf import FPDF
 from pydantic import BaseModel
 
@@ -28,7 +27,7 @@ STATE = engine.init_state()
 
 
 class TextMessagePayload(BaseModel):
-    phone: str = "+92-300-5550192"
+    phone: str
     text: str
     is_update: bool = False
 
@@ -69,10 +68,13 @@ def reset_state():
 
 @app.post("/api/message")
 def handle_text_message(payload: TextMessagePayload):
+    phone_check = engine.normalize_and_validate_phone(payload.phone)
+    if not phone_check["valid"]:
+        return JSONResponse(status_code=422, content={"detail": phone_check["reason"]})
     try:
         result = engine.process_incoming_message(
             STATE,
-            phone=payload.phone,
+            phone=phone_check["normalized"],
             raw_text=payload.text,
             is_update=payload.is_update,
             input_modality="text",
@@ -85,9 +87,13 @@ def handle_text_message(payload: TextMessagePayload):
 @app.post("/api/voice")
 async def handle_voice_note(
     file: UploadFile = File(...),
-    phone: str = Form("+92-300-5550192"),
+    phone: str = Form(...),
     is_update: bool = Form(False),
 ):
+    phone_check = engine.normalize_and_validate_phone(phone)
+    if not phone_check["valid"]:
+        return JSONResponse(status_code=422, content={"detail": phone_check["reason"]})
+    phone = phone_check["normalized"]
     suffix = Path(file.filename or "audio.wav").suffix or ".wav"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         shutil.copyfileobj(file.file, tmp)
@@ -111,9 +117,13 @@ async def handle_voice_note(
 @app.post("/api/image")
 async def handle_image_note(
     file: UploadFile = File(...),
-    phone: str = Form("+92-300-5550192"),
+    phone: str = Form(...),
     is_update: bool = Form(False),
 ):
+    phone_check = engine.normalize_and_validate_phone(phone)
+    if not phone_check["valid"]:
+        return JSONResponse(status_code=422, content={"detail": phone_check["reason"]})
+    phone = phone_check["normalized"]
     suffix = Path(file.filename or "list.jpg").suffix or ".jpg"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         shutil.copyfileobj(file.file, tmp)
@@ -359,5 +369,16 @@ def export_ledger():
     )
 
 
-if FRONTEND_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+@app.get("/", include_in_schema=False)
+def serve_frontend():
+    return FileResponse(FRONTEND_DIR / "index.html", media_type="text/html")
+
+
+@app.get("/app.js", include_in_schema=False)
+def serve_app_script():
+    return FileResponse(FRONTEND_DIR / "app.js", media_type="text/javascript")
+
+
+@app.get("/styles.css", include_in_schema=False)
+def serve_stylesheet():
+    return FileResponse(FRONTEND_DIR / "styles.css", media_type="text/css")

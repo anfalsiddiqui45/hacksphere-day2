@@ -2,100 +2,42 @@
   "catalog": [
     {
       "sku": "RICE-01",
+      "category": "rice",
       "name": "Super Kernel Basmati Rice",
       "aliases": [
         "chawal",
         "rice",
         "basmati",
-        "super kernel"
+        "super kernel",
+        "biryani rice",
+        "وریجې",
+        "وريجې",
+        "وریجی"
       ],
       "unit": "kg",
       "price": 320,
       "bulk_min_qty": 10,
       "bulk_price": 300,
-      "stock": 45,
-      "category": "rice"
+      "stock": 45
     },
     {
       "sku": "RICE-02",
+      "category": "rice",
       "name": "Sella Rice",
       "aliases": [
         "chawal",
         "sella",
-        "rice"
+        "rice",
+        "pulao rice",
+        "وریجې",
+        "وريجې",
+        "وریجی"
       ],
       "unit": "kg",
       "price": 270,
       "bulk_min_qty": 10,
       "bulk_price": 255,
-      "stock": 30,
-      "category": "rice"
-    },
-    {
-      "sku": "MILK-01",
-      "name": "Olper's Milk (1L Pack)",
-      "aliases": [
-        "doodh",
-        "olpers",
-        "olper's",
-        "milk"
-      ],
-      "unit": "pack",
-      "price": 290,
-      "bulk_min_qty": 12,
-      "bulk_price": 280,
-      "stock": 0,
-      "category": "milk"
-    },
-    {
-      "sku": "MILK-02",
-      "name": "Tarang Tea Whitener (1L)",
-      "aliases": [
-        "doodh",
-        "tarang",
-        "tea whitener",
-        "milk"
-      ],
-      "unit": "pack",
-      "price": 270,
-      "bulk_min_qty": 12,
-      "bulk_price": 260,
-      "stock": 24,
-      "category": "milk"
-    },
-    {
-      "sku": "EGG-01",
-      "name": "Farm Fresh Eggs",
-      "aliases": [
-        "anday",
-        "anda",
-        "egg",
-        "eggs",
-        "dozen",
-        "darjan"
-      ],
-      "unit": "dozen",
-      "price": 360,
-      "piece_price": 30,
-      "bulk_min_qty": null,
-      "bulk_price": null,
-      "stock": 15,
-      "category": "eggs"
-    },
-    {
-      "sku": "SUG-01",
-      "name": "White Refined Sugar",
-      "aliases": [
-        "cheeni",
-        "chini",
-        "sugar"
-      ],
-      "unit": "kg",
-      "price": 155,
-      "bulk_min_qty": 25,
-      "bulk_price": 148,
-      "stock": 120,
-      "category": "sugar"
+      "stock": 30
     },
     {
       "sku": "RICE-03",
@@ -106,13 +48,92 @@
         "broken",
         "tota",
         "broken rice",
-        "rice"
+        "rice",
+        "وریجې",
+        "وريجې",
+        "وریجی"
       ],
       "unit": "kg",
       "price": 190,
       "bulk_min_qty": 10,
       "bulk_price": 175,
       "stock": 50
+    },
+    {
+      "sku": "MILK-01",
+      "category": "milk",
+      "name": "Olper's Milk (1L Pack)",
+      "aliases": [
+        "doodh",
+        "olpers",
+        "olper's",
+        "milk",
+        "dairy",
+        "شیدې",
+        "شيدي"
+      ],
+      "unit": "pack",
+      "price": 290,
+      "bulk_min_qty": 12,
+      "bulk_price": 280,
+      "stock": 0
+    },
+    {
+      "sku": "MILK-02",
+      "category": "milk",
+      "name": "Tarang Tea Whitener (1L)",
+      "aliases": [
+        "doodh",
+        "tarang",
+        "tea whitener",
+        "milk",
+        "chai",
+        "شیدې",
+        "شيدي"
+      ],
+      "unit": "pack",
+      "price": 270,
+      "bulk_min_qty": 12,
+      "bulk_price": 260,
+      "stock": 24
+    },
+    {
+      "sku": "EGG-01",
+      "category": "eggs",
+      "name": "Farm Fresh Eggs",
+      "aliases": [
+        "anday",
+        "anda",
+        "egg",
+        "eggs",
+        "dozen",
+        "darjan",
+        "هګۍ",
+        "هګی"
+      ],
+      "unit": "dozen",
+      "price": 360,
+      "piece_price": 30,
+      "bulk_min_qty": null,
+      "bulk_price": null,
+      "stock": 15
+    },
+    {
+      "sku": "SUG-01",
+      "category": "sugar",
+      "name": "White Refined Sugar",
+      "aliases": [
+        "cheeni",
+        "chini",
+        "sugar",
+        "meetha",
+        "بوره"
+      ],
+      "unit": "kg",
+      "price": 155,
+      "bulk_min_qty": 25,
+      "bulk_price": 148,
+      "stock": 120
     }
   ],
   "customers": {
@@ -120,28 +141,39 @@
       "name": "Tariq Mahmood",
       "type": "household",
       "credit_limit": 5000,
-      "credit_balance": 1200,
+      "credit_balance": 1840.0,
       "last_order": {
-        "days_ago": 3,
+        "order_id": "ORD-101",
+        "days_ago": 0,
         "items": [
           {
             "sku": "RICE-01",
             "name": "Super Kernel Basmati Rice",
-            "qty": 2,
+            "qty": 2.0,
             "unit": "kg"
-          },
-          {
-            "sku": "MILK-01",
-            "name": "Olper's Milk (1L Pack)",
-            "qty": 1,
-            "unit": "pack"
           }
         ]
       },
       "preferred_items": {
         "chawal": "RICE-01",
-        "doodh": "MILK-01"
-      }
+        "doodh": "MILK-01",
+        "rice": "RICE-01"
+      },
+      "past_orders": [
+        {
+          "order_id": "ORD-101",
+          "created_at": "2026-12-05 14:56:03",
+          "total": 640.0,
+          "items": [
+            {
+              "sku": "RICE-01",
+              "name": "Super Kernel Basmati Rice",
+              "qty": 2.0,
+              "unit": "kg"
+            }
+          ]
+        }
+      ]
     }
   },
   "orders": [
@@ -149,51 +181,30 @@
       "order_id": "ORD-101",
       "phone": "+92-300-5550192",
       "customer_name": "Tariq Mahmood",
-      "created_at": "2026-12-05 12:33:36",
-      "status": "new",
-      "version": 1,
-      "lines": [],
-      "total": 0,
-      "question": null,
-      "whatsapp_summary": "Order #ORD-101 (Tariq Mahmood):  | Total: Rs 0"
-    },
-    {
-      "order_id": "ORD-102",
-      "phone": "+92-300-5550192",
-      "customer_name": "Tariq Mahmood",
-      "created_at": "2026-12-05 12:58:42",
-      "status": "new",
-      "version": 1,
-      "lines": [],
-      "total": 0,
-      "question": null,
-      "whatsapp_summary": "Order #ORD-102 (Tariq Mahmood):  | Total: Rs 0"
-    },
-    {
-      "order_id": "ORD-103",
-      "phone": "+92-300-5550192",
-      "customer_name": "Tariq Mahmood",
-      "created_at": "2026-12-05 13:29:31",
+      "created_at": "2026-12-05 14:56:03",
       "status": "new",
       "version": 1,
       "input_modality": "text",
-      "detected_language": "roman_urdu",
+      "detected_language": "english",
+      "delivery_schedule": "standard",
+      "stock_deducted": false,
       "lines": [
         {
-          "sku": "EGG-01",
-          "name": "Farm Fresh Eggs",
+          "sku": "RICE-01",
+          "name": "Super Kernel Basmati Rice",
           "qty": 2.0,
           "unit": "kg",
-          "confidence": 0.8,
+          "matched_alias": "rice",
+          "confidence": 0.9,
           "substitute_note": null,
-          "unit_price": 360.0,
-          "line_total": 720.0,
+          "unit_price": 320.0,
+          "line_total": 640.0,
           "discount_applied": false
         }
       ],
-      "total": 720.0,
+      "total": 640.0,
       "question": null,
-      "whatsapp_summary": "Order #ORD-103 (Tariq Mahmood): 2.0 kg Farm Fresh Eggs = Rs 720.0 | Total: Rs 720.0"
+      "whatsapp_summary": "Order #ORD-101 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0"
     }
   ],
   "ledger": [
@@ -201,160 +212,83 @@
       "order_id": "ORD-101",
       "customer": "Tariq Mahmood",
       "phone": "+92-300-5550192",
-      "amount": 0,
+      "amount": 640.0,
       "status": "new",
-      "timestamp": "2026-12-05 12:33:36"
-    },
-    {
-      "order_id": "ORD-102",
-      "customer": "Tariq Mahmood",
-      "phone": "+92-300-5550192",
-      "amount": 0,
-      "status": "new",
-      "timestamp": "2026-12-05 12:58:42"
-    },
-    {
-      "order_id": "ORD-103",
-      "customer": "Tariq Mahmood",
-      "phone": "+92-300-5550192",
-      "amount": 720.0,
-      "status": "new",
-      "timestamp": "2026-12-05 13:29:31"
+      "timestamp": "2026-12-05 14:56:03"
     }
   ],
   "decisions_queue": [],
-  "flagged_messages": [
-    {
-      "id": "DUP-1",
-      "status": "DUPLICATE",
-      "sender": "+92-300-5550192",
-      "text": "2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha.",
-      "reason": "Same order sent within 2 minutes (120s window)."
-    },
-    {
-      "id": "DUP-2",
-      "status": "DUPLICATE",
-      "sender": "+92-300-5550192",
-      "text": "mjay 2 kilo cheni chahiyeay",
-      "reason": "Same order sent within 2 minutes (120s window)."
-    },
-    {
-      "id": "DUP-3",
-      "status": "DUPLICATE",
-      "sender": "+92-300-5550192",
-      "text": "mjay 5 kilo cheni chahiyeay",
-      "reason": "Same order sent within 2 minutes (120s window)."
-    }
-  ],
+  "flagged_messages": [],
+  "pending_clarifications": {},
+  "chat_history": {
+    "+92-300-5550192": [
+      {
+        "role": "user",
+        "text": "hi i want 2 kg rice",
+        "status": null,
+        "quick_replies": [],
+        "modality": "text",
+        "timestamp": "14:56:02"
+      },
+      {
+        "role": "bot",
+        "text": "Order #ORD-101 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0",
+        "status": "new",
+        "quick_replies": [],
+        "modality": "text",
+        "timestamp": "14:56:03"
+      }
+    ]
+  },
   "trace_calls": [
     {
       "callNumber": 1,
+      "timestamp": "14:56:03",
       "model": "openai/gpt-oss-20b",
       "area": "extraction",
-      "inputTokens": 343,
-      "outputTokens": 163,
-      "totalTokens": 506,
-      "inputPreview": "Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"credit_limit\": 5000, \"credit_balance\": 1200, \"last_order\"",
-      "outputPreview": "{\"intent\":\"complaint_or_other\",\"same_as_last\":false,\"items\":[],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shift\":null}}"
-    },
-    {
-      "callNumber": 2,
-      "model": "qwen/qwen3.8-27b",
-      "area": "image_ocr",
-      "inputTokens": 1311,
-      "outputTokens": 166,
-      "totalTokens": 1477,
-      "inputPreview": "Read handwritten shopping list items and quantities. Return clear plain lines of items and quantities.",
-      "outputPreview": "Based on the handwritten notes in the images, here are the shopping list items and quantities:\n\n*   **Kashta (كشتا):** 2 kg\n*   **Ghathar (غاطر):** 2 kg\n*   **B"
-    },
-    {
-      "callNumber": 3,
-      "model": "qwen/qwen3.8-27b",
-      "area": "extraction",
-      "inputTokens": 425,
-      "outputTokens": 256,
-      "totalTokens": 681,
-      "inputPreview": "Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"credit_limit\": 5000, \"credit_balance\": 1200, \"last_order\"",
-      "outputPreview": "{\n  \"intent\": \"new_order\",\n  \"same_as_last\": false,\n  \"items\": [\n    {\n      \"item\": \"Kashta\",\n      \"quantity\": 2,\n      \"unit\": \"kg\",\n      \"brand\": null,\n   "
-    },
-    {
-      "callNumber": 4,
-      "model": "whisper-large-v3-turbo",
-      "area": "voice_stt",
-      "inputTokens": 0,
-      "outputTokens": 0,
-      "totalTokens": 0,
-      "inputPreview": "Audio file: tmp4319pc5a.mpeg",
-      "outputPreview": " हमने धड़कन धड़कन करके दिल तेरे दिल से जोड लिया आँखोंने आँखें पड़ पड़ते तुझे विर्द बना के याद किया तुझे त्रावि किया तो तुझे बता तम के क्या को और इप्रम किया"
-    },
-    {
-      "callNumber": 5,
-      "model": "openai/gpt-oss-20b",
-      "area": "extraction",
-      "inputTokens": 381,
-      "outputTokens": 175,
-      "totalTokens": 556,
-      "inputPreview": "Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"credit_limit\": 5000, \"credit_balance\": 1200, \"last_order\"",
-      "outputPreview": "{\"intent\":\"complaint_or_other\",\"same_as_last\":false,\"items\":[],\"edit_action\":null}"
-    },
-    {
-      "callNumber": 6,
-      "model": "openai/gpt-oss-20b",
-      "area": "extraction",
-      "inputTokens": 476,
-      "outputTokens": 309,
-      "totalTokens": 785,
-      "inputPreview": "Modality: text | Detected Language: roman_urdu (roman_urdu) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"househol",
-      "outputPreview": "{\"detected_language\":\"roman_urdu\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"kalay\",\"quantity\":2,\"unit\":\"kg\",\"brand\":\"\",\"confidence\":0.8,\"raw_p"
-    },
-    {
-      "callNumber": 7,
-      "timestamp": "14:04:39",
-      "model": "openai/gpt-oss-120b",
-      "area": "extraction",
-      "inputTokens": 477,
-      "outputTokens": 368,
-      "totalTokens": 845,
-      "inputPreview": "Modality: text | Detected Language: mixed (roman_urdu, english) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"hous",
-      "outputPreview": "{\"detected_language\":\"mixed\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"milk\",\"quantity\":5,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.92,\"raw_phra",
-      "fullOutput": "{\"detected_language\":\"mixed\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"milk\",\"quantity\":5,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.92,\"raw_phrase\":\"5 kg milk\",\"use_last_brand\":false}],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shift\":null}}",
+      "inputTokens": 518,
+      "outputTokens": 234,
+      "totalTokens": 752,
+      "inputPreview": "Modality: text | Detected Language: english (english) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"c",
+      "outputPreview": "{\"detected_language\":\"english\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"rice\",\"quantity\":2,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.9,\"raw_phr",
+      "fullOutput": "{\"detected_language\":\"english\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"rice\",\"quantity\":2,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.9,\"raw_phrase\":\"2 kg rice\",\"use_last_brand\":false}],\"edit_action\":null}",
       "pipelineSteps": [],
       "extractedJson": null,
       "riskFlags": []
     },
     {
-      "callNumber": 8,
-      "timestamp": "14:04:39",
+      "callNumber": 2,
+      "timestamp": "14:56:03",
       "model": "deterministic-pipeline",
       "area": "pipeline_audit",
       "inputTokens": 0,
       "outputTokens": 0,
       "totalTokens": 0,
-      "inputPreview": "hi i want to order for the 5 kg milk",
-      "outputPreview": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
-      "fullOutput": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
+      "inputPreview": "hi i want 2 kg rice",
+      "outputPreview": "Order #ORD-101 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0",
+      "fullOutput": "Order #ORD-101 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0",
       "pipelineSteps": [
         "ingest:text",
-        "lang:mixed",
+        "lang:english",
+        "reply:english",
         "structured_json_extraction",
-        "outcome:needs_clarification"
+        "outcome:new"
       ],
       "extractedJson": {
-        "detected_language": "mixed",
+        "detected_language": "english",
         "languages_detected": [
-          "roman_urdu",
           "english"
         ],
         "intent": "new_order",
         "same_as_last": false,
         "items": [
           {
-            "item": "milk",
-            "quantity": 5,
+            "item": "rice",
+            "quantity": 2,
             "unit": "kg",
             "brand": null,
-            "confidence": 0.92,
-            "raw_phrase": "5 kg milk",
+            "confidence": 0.9,
+            "raw_phrase": "2 kg rice",
             "use_last_brand": false
           }
         ],
@@ -369,57 +303,11 @@
   ],
   "recent_fingerprints": [
     {
-      "key": "+92-300-5550192::hi i want to order for the 5 kg milk",
-      "ts": 1796461477.357106
+      "key": "+92-300-5550192::hi i want 2 kg rice",
+      "ts": 1796464562.1718717
     }
   ],
-  "full_run_tokens": 4850,
+  "full_run_tokens": 752,
   "latest_update_tokens": 0,
-  "order_counter": 103,
-  "pending_clarifications": {
-    "+92-300-5550192": {
-      "type": "substitute_offer",
-      "item_idx": 0,
-      "original_name": "Olper's Milk (1L Pack)",
-      "alt_sku": "MILK-02",
-      "alt_name": "Tarang Tea Whitener (1L)",
-      "substitute_note": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
-      "draft_items": [
-        {
-          "item": "milk",
-          "quantity": 5,
-          "unit": "kg",
-          "brand": null,
-          "confidence": 0.92,
-          "raw_phrase": "5 kg milk",
-          "use_last_brand": false
-        }
-      ],
-      "modality": "text",
-      "detected_language": "mixed"
-    }
-  },
-  "chat_history": {
-    "+92-300-5550192": [
-      {
-        "role": "user",
-        "text": "hi i want to order for the 5 kg milk",
-        "status": null,
-        "quick_replies": [],
-        "modality": "text",
-        "timestamp": "14:04:37"
-      },
-      {
-        "role": "bot",
-        "text": "Olper's Milk (1L Pack) is out of stock. Tarang Tea Whitener (1L) is Rs 20 cheaper—OK?",
-        "status": "needs_clarification",
-        "quick_replies": [
-          "OK",
-          "No, skip it"
-        ],
-        "modality": "text",
-        "timestamp": "14:04:39"
-      }
-    ]
-  }
+  "order_counter": 101
 }

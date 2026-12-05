@@ -1,13 +1,13 @@
 # HackSphere · Kiryana & Wholesale Ops Command Center
 
-An AI-assisted WhatsApp ordering, inventory, billing, and owner-control system built for local **kiryana (grocery) & wholesale stores**. Customers can place and edit orders via **mixed Urdu / Roman Urdu / English text, voice notes, or handwritten shopping list photos**, while deterministic backend logic handles pricing, bulk discounts, live stock, credit limits, and risk guardrails.
+An AI-assisted WhatsApp ordering, inventory, billing, and owner-control system built for local **kiryana (grocery) & wholesale stores**. Customers can place and edit orders via **Pashto, Urdu, Roman Urdu, and English text or voice notes**, plus handwritten shopping list photos. The bot replies in the customer's detected language while deterministic backend logic handles pricing, bulk discounts, live stock, credit limits, and risk guardrails.
 
 ---
 
 ## 1. Problem & Solution (Slide Summary)
 
 ### The Problem
-- Local kiryana and wholesale shops receive messy, unstructured orders on WhatsApp in **mixed Urdu, Roman Urdu, and English**, often as **voice notes** or **handwritten paper lists**.
+- Local kiryana and wholesale shops receive messy, unstructured orders on WhatsApp in **Pashto, Urdu, Roman Urdu, and English**, often as **voice notes** or **handwritten paper lists**.
 - Local units (`dedh`, `paao`, `darjan`), ambiguous variants (`chawal` = Basmati vs. Sella vs. Broken), out-of-stock substitutes, post-order edits, and credit limits cause manual billing mistakes and revenue loss.
 
 ### Our Solution
@@ -22,7 +22,7 @@ An AI-assisted WhatsApp ordering, inventory, billing, and owner-control system b
 ```mermaid
 flowchart LR
     A["Multi-Input<br/>Text / Voice / Photo"] --> B["Whisper STT / Vision OCR"]
-    B --> C["Language Detection<br/>(Urdu / Roman Urdu / English / Mixed)"]
+    B --> C["Language Detection<br/>(Pashto / Urdu / Roman Urdu / English / Mixed)"]
     C --> D["Early Risk Guardrails<br/>(120s Duplicate, Price Dispute, Complaint)"]
     D --> E["Groq LLM Extraction<br/>Structured JSON (item, qty, unit, brand, confidence)"]
     E --> F["Deterministic Engine<br/>Fuzzy + Semantic Match, Unit Norm, Stock & Credit"]
@@ -42,7 +42,7 @@ flowchart LR
 | **Frontend UI** | HTML5, CSS3 (Light Theme), Vanilla JS | Role Gate, Customer WhatsApp Chatbot, Owner Dashboard, Trace Inspector |
 | **Primary Text LLM** | `openai/gpt-oss-20b` (via Groq API) | Structured JSON extraction (`intent`, `same_as_last`, `items`, `edit_action`) |
 | **Fallback Text LLM** | `openai/gpt-oss-120b` (via `.env` `FALLBACK_MODEL`) | Automatic fallback if the primary text model fails |
-| **Speech-to-Text (STT)** | `whisper-large-v3-turbo` (via Groq API) | Voice note transcription (Urdu script, Roman Urdu, English) |
+| **Speech-to-Text (STT)** | `whisper-large-v3-turbo` (via Groq API) | Voice note transcription (Pashto, Urdu, Roman Urdu, English) |
 | **Vision OCR** | `meta-llama/llama-4-scout-17b-16e-instruct` (`VISION_MODEL`) | Reading handwritten shopping list photos |
 | **PDF Generation** | `fpdf2` + `NotoNaskhArabic-Regular.ttf` / `NotoSans-Regular.ttf` | Downloadable **English & Urdu** PDF invoices |
 
