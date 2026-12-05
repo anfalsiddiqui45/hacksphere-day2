@@ -53,6 +53,10 @@ class CustomerPaymentPayload(BaseModel):
     amount: float
 
 
+class PhoneVerifyPayload(BaseModel):
+    phone: str
+
+
 @app.get("/api/state")
 def get_state():
     return STATE
@@ -65,6 +69,12 @@ def reset_state():
         engine.STATE_PATH.unlink()
     STATE = engine.init_state()
     return {"status": "reset", "state": STATE}
+
+
+@app.post("/api/phone/verify")
+def verify_phone(payload: PhoneVerifyPayload):
+    res = engine.verify_customer_phone(STATE, payload.phone)
+    return res
 
 
 @app.post("/api/message")
@@ -88,6 +98,9 @@ async def handle_voice_note(
     phone: str = Form("+92-300-5550192"),
     is_update: bool = Form(False),
 ):
+    phone_check = engine.verify_customer_phone(STATE, phone)
+    if not phone_check["allowed"]:
+        return {"transcript": "", "result": {"status": "phone_verification_failed", "phone_check": phone_check, "question": phone_check["message"]}, "state": STATE}
     suffix = Path(file.filename or "audio.wav").suffix or ".wav"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         shutil.copyfileobj(file.file, tmp)
@@ -114,6 +127,9 @@ async def handle_image_note(
     phone: str = Form("+92-300-5550192"),
     is_update: bool = Form(False),
 ):
+    phone_check = engine.verify_customer_phone(STATE, phone)
+    if not phone_check["allowed"]:
+        return {"ocr_text": "", "result": {"status": "phone_verification_failed", "phone_check": phone_check, "question": phone_check["message"]}, "state": STATE}
     suffix = Path(file.filename or "list.jpg").suffix or ".jpg"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         shutil.copyfileobj(file.file, tmp)

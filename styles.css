@@ -662,3 +662,35 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+.phone-verify-bar {
+  padding: 7px 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phone-verify-bar.pass {
+  background: var(--accent-soft);
+  color: #047857;
+}
+
+.phone-verify-bar.fail {
+  background: var(--danger-soft);
+  color: #be123c;
+}
+
+.phone-verify-bar.checking {
+  background: var(--warn-soft);
+  color: #92400e;
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
