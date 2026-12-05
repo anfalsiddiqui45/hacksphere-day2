@@ -145,6 +145,32 @@
       "total": 0,
       "question": null,
       "whatsapp_summary": "Order #ORD-102 (Tariq Mahmood):  | Total: Rs 0"
+    },
+    {
+      "order_id": "ORD-103",
+      "phone": "+92-300-5550192",
+      "customer_name": "Tariq Mahmood",
+      "created_at": "2026-12-05 13:29:31",
+      "status": "new",
+      "version": 1,
+      "input_modality": "text",
+      "detected_language": "roman_urdu",
+      "lines": [
+        {
+          "sku": "EGG-01",
+          "name": "Farm Fresh Eggs",
+          "qty": 2.0,
+          "unit": "kg",
+          "confidence": 0.8,
+          "substitute_note": null,
+          "unit_price": 360.0,
+          "line_total": 720.0,
+          "discount_applied": false
+        }
+      ],
+      "total": 720.0,
+      "question": null,
+      "whatsapp_summary": "Order #ORD-103 (Tariq Mahmood): 2.0 kg Farm Fresh Eggs = Rs 720.0 | Total: Rs 720.0"
     }
   ],
   "ledger": [
@@ -163,6 +189,14 @@
       "amount": 0,
       "status": "new",
       "timestamp": "2026-12-05 12:58:42"
+    },
+    {
+      "order_id": "ORD-103",
+      "customer": "Tariq Mahmood",
+      "phone": "+92-300-5550192",
+      "amount": 720.0,
+      "status": "new",
+      "timestamp": "2026-12-05 13:29:31"
     }
   ],
   "decisions_queue": [],
@@ -239,19 +273,25 @@
       "totalTokens": 556,
       "inputPreview": "Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"credit_limit\": 5000, \"credit_balance\": 1200, \"last_order\"",
       "outputPreview": "{\"intent\":\"complaint_or_other\",\"same_as_last\":false,\"items\":[],\"edit_action\":null}"
+    },
+    {
+      "callNumber": 6,
+      "model": "openai/gpt-oss-20b",
+      "area": "extraction",
+      "inputTokens": 476,
+      "outputTokens": 309,
+      "totalTokens": 785,
+      "inputPreview": "Modality: text | Detected Language: roman_urdu (roman_urdu) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"househol",
+      "outputPreview": "{\"detected_language\":\"roman_urdu\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"kalay\",\"quantity\":2,\"unit\":\"kg\",\"brand\":\"\",\"confidence\":0.8,\"raw_p"
     }
   ],
   "recent_fingerprints": [
     {
-      "key": "+92-300-5550192::mjay 2 kilo cheni chahiyeay",
-      "ts": 1796458293.7251155
-    },
-    {
-      "key": "+92-300-5550192::mjay 5 kilo cheni chahiyeay",
-      "ts": 1796458307.0332162
+      "key": "+92-300-5550192::mjay 2 kilo kalay zarorat hain",
+      "ts": 1796459370.275807
     }
   ],
-  "full_run_tokens": 3220,
+  "full_run_tokens": 4005,
   "latest_update_tokens": 0,
-  "order_counter": 102
+  "order_counter": 103
 }

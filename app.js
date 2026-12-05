@@ -16,7 +16,12 @@
     const res = await fetch("/api/state");
     if (res.ok) {
       state.data = await res.json();
-      renderAll();
+      const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
     }
   }
 
@@ -25,6 +30,17 @@
     if (!box || !payload) return;
     const r = payload.result || {};
     const parts = [];
+    if (r.pipeline) {
+      const lang = (r.pipeline.language_detection && r.pipeline.language_detection.primary) || "unknown";
+      parts.push(`[${String(r.pipeline.modality || "text").toUpperCase()} · LANG: ${lang}]`);
+      const items = (r.pipeline.structured_extraction && r.pipeline.structured_extraction.items) || [];
+      if (items.length) {
+        const extractedSummary = items
+          .map((it) => `${it.quantity ?? "?"} ${it.unit || ""} ${it.item}${it.brand ? ` (${it.brand})` : ""} [${Math.round((it.confidence || 0) * 100)}%]`)
+          .join(", ");
+        parts.push(`Extracted: ${extractedSummary}`);
+      }
+    }
     if (payload.transcript) parts.push(`Transcript: "${payload.transcript}"`);
     if (payload.ocr_text) parts.push(`OCR: "${payload.ocr_text}"`);
     if (r.question) parts.push(`Question: ${r.question}`);
@@ -43,7 +59,12 @@
     if (res.ok) {
       const json = await res.json();
       state.data = json.state;
-      renderAll();
+      const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
     }
   }
 
@@ -71,7 +92,12 @@
       btn.textContent = t.label;
       btn.onclick = () => {
         state.selectedArea = t.id;
-        renderAll();
+        const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
       };
       el.appendChild(btn);
     });
@@ -86,11 +112,26 @@
     const lowStockCount = (state.data.catalog || []).filter((p) => Number(p.stock) <= 5).length;
     const pendingDecisions = (state.data.decisions_queue || []).length;
 
+    const phoneInput = document.getElementById("phone-input");
+    const activePhone = phoneInput ? phoneInput.value.trim() : "";
+    const cust = (state.data.customers || {})[activePhone];
+    const custMetric = cust
+      ? `Rs ${Number(cust.credit_balance || 0).toLocaleString()} / ${Number(cust.credit_limit || 0).toLocaleString()}`
+      : "New Customer";
+    const lastOrderItems = (cust && cust.last_order && cust.last_order.items) || [];
+    const lastSummary = lastOrderItems.length
+      ? lastOrderItems.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(", ")
+      : "No past orders yet";
+    const prefEntries = cust && cust.preferred_items
+      ? Object.entries(cust.preferred_items).map(([k, v]) => `${k}→${v}`).join(", ")
+      : "None";
+
     const cards = [
       { title: "Active Orders", tag: "orders", metric: `${orders.length} Orders`, desc: "Tracked across new, clarification, packed & delivered." },
       { title: "Daily Sales Total", tag: "revenue", metric: `Rs ${totalSales.toLocaleString()}`, desc: "Deterministic calculation with bulk & unit rules." },
       { title: "Low / Out Stock SKUs", tag: "stock", metric: `${lowStockCount} SKUs`, desc: "Live inventory after confirmed packing." },
-      { title: "Owner Decisions", tag: "queue", metric: `${pendingDecisions} Pending`, desc: "One-tap approvals, complaints & packed edit alerts." }
+      { title: "Owner Decisions", tag: "queue", metric: `${pendingDecisions} Pending`, desc: "One-tap approvals, complaints & packed edit alerts." },
+      { title: cust ? `Memory · ${cust.name}` : "Customer Memory", tag: "credit", metric: custMetric, desc: `Usual: ${prefEntries} | Last: ${lastSummary}` }
     ];
 
     cards.forEach((c) => {
@@ -229,7 +270,12 @@
         const json = await res.json();
         state.data = json.state;
         showBotReply(json);
-        renderAll();
+        const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
       } else {
         const errText = await res.text();
         document.getElementById("bot-reply-text").textContent = `Error (${res.status}): ${errText}`;
@@ -237,42 +283,43 @@
     });
   }
 
+  async function sendMediaUpload(endpoint, fileInputId, pendingLabel) {
+    const fileInput = document.getElementById(fileInputId);
+    const box = document.getElementById("bot-reply-text");
+    if (!fileInput || !fileInput.files.length) {
+      if (box) box.textContent = "Please choose a file first.";
+      return;
+    }
+    if (box) box.textContent = pendingLabel;
+    const fd = new FormData();
+    fd.append("file", fileInput.files[0]);
+    fd.append("phone", document.getElementById("phone-input").value.trim());
+    fd.append("is_update", String(document.getElementById("is-update-check").checked));
+    const res = await fetch(endpoint, { method: "POST", body: fd });
+    if (res.ok) {
+      const json = await res.json();
+      state.data = json.state;
+      showBotReply(json);
+      const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
+    } else if (box) {
+      const errText = await res.text();
+      box.textContent = `Error (${res.status}): ${errText}`;
+    }
+  }
+
   const voiceBtn = document.getElementById("send-voice-btn");
   if (voiceBtn) {
-    voiceBtn.addEventListener("click", async () => {
-      const fileInput = document.getElementById("voice-file");
-      if (!fileInput || !fileInput.files.length) return;
-      const fd = new FormData();
-      fd.append("file", fileInput.files[0]);
-      fd.append("phone", document.getElementById("phone-input").value.trim());
-      fd.append("is_update", String(document.getElementById("is-update-check").checked));
-      const res = await fetch("/api/voice", { method: "POST", body: fd });
-      if (res.ok) {
-        const json = await res.json();
-        state.data = json.state;
-        showBotReply(json);
-        renderAll();
-      }
-    });
+    voiceBtn.addEventListener("click", () => sendMediaUpload("/api/voice", "voice-file", "Transcribing voice note..."));
   }
 
   const imageBtn = document.getElementById("send-image-btn");
   if (imageBtn) {
-    imageBtn.addEventListener("click", async () => {
-      const fileInput = document.getElementById("image-file");
-      if (!fileInput || !fileInput.files.length) return;
-      const fd = new FormData();
-      fd.append("file", fileInput.files[0]);
-      fd.append("phone", document.getElementById("phone-input").value.trim());
-      fd.append("is_update", String(document.getElementById("is-update-check").checked));
-      const res = await fetch("/api/image", { method: "POST", body: fd });
-      if (res.ok) {
-        const json = await res.json();
-        state.data = json.state;
-        showBotReply(json);
-        renderAll();
-      }
-    });
+    imageBtn.addEventListener("click", () => sendMediaUpload("/api/image", "image-file", "Scanning handwritten list..."));
   }
 
   const resetBtn = document.getElementById("reset-btn");
@@ -282,9 +329,19 @@
       if (res.ok) {
         const json = await res.json();
         state.data = json.state;
-        renderAll();
+        const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
+  }
+
+  renderAll();
       }
     });
+  }
+
+  const phoneEl = document.getElementById("phone-input");
+  if (phoneEl) {
+    phoneEl.addEventListener("input", () => renderCards());
   }
 
   renderAll();
