@@ -141,9 +141,9 @@
       "name": "Tariq Mahmood",
       "type": "household",
       "credit_limit": 5000,
-      "credit_balance": 1840.0,
+      "credit_balance": 2480.0,
       "last_order": {
-        "order_id": "ORD-101",
+        "order_id": "ORD-102",
         "days_ago": 0,
         "items": [
           {
@@ -163,6 +163,19 @@
         {
           "order_id": "ORD-101",
           "created_at": "2026-12-05 14:56:03",
+          "total": 640.0,
+          "items": [
+            {
+              "sku": "RICE-01",
+              "name": "Super Kernel Basmati Rice",
+              "qty": 2.0,
+              "unit": "kg"
+            }
+          ]
+        },
+        {
+          "order_id": "ORD-102",
+          "created_at": "2026-12-05 15:03:54",
           "total": 640.0,
           "items": [
             {
@@ -205,6 +218,35 @@
       "total": 640.0,
       "question": null,
       "whatsapp_summary": "Order #ORD-101 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0"
+    },
+    {
+      "order_id": "ORD-102",
+      "phone": "+92-300-5550192",
+      "customer_name": "Tariq Mahmood",
+      "created_at": "2026-12-05 15:03:54",
+      "status": "new",
+      "version": 1,
+      "input_modality": "text",
+      "detected_language": "roman_urdu",
+      "delivery_schedule": "standard",
+      "stock_deducted": false,
+      "lines": [
+        {
+          "sku": "RICE-01",
+          "name": "Super Kernel Basmati Rice",
+          "qty": 2.0,
+          "unit": "kg",
+          "matched_alias": "rice",
+          "confidence": 0.98,
+          "substitute_note": null,
+          "unit_price": 320.0,
+          "line_total": 640.0,
+          "discount_applied": false
+        }
+      ],
+      "total": 640.0,
+      "question": null,
+      "whatsapp_summary": "Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0"
     }
   ],
   "ledger": [
@@ -215,10 +257,34 @@
       "amount": 640.0,
       "status": "new",
       "timestamp": "2026-12-05 14:56:03"
+    },
+    {
+      "order_id": "ORD-102",
+      "customer": "Tariq Mahmood",
+      "phone": "+92-300-5550192",
+      "amount": 640.0,
+      "status": "new",
+      "timestamp": "2026-12-05 15:03:54"
     }
   ],
-  "decisions_queue": [],
-  "flagged_messages": [],
+  "decisions_queue": [
+    {
+      "id": "DEC-1",
+      "type": "complaint_or_out_of_scope",
+      "sender": "+92-300-5550192",
+      "message": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "question": "Route non-order question/complaint to owner?"
+    }
+  ],
+  "flagged_messages": [
+    {
+      "id": "OOS-1",
+      "status": "OUT_OF_SCOPE",
+      "sender": "+92-300-5550192",
+      "text": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "reason": "LLM classified as complaint or out-of-scope question."
+    }
+  ],
   "pending_clarifications": {},
   "chat_history": {
     "+92-300-5550192": [
@@ -237,6 +303,38 @@
         "quick_replies": [],
         "modality": "text",
         "timestamp": "14:56:03"
+      },
+      {
+        "role": "user",
+        "text": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+        "status": null,
+        "quick_replies": [],
+        "modality": "voice",
+        "timestamp": "15:02:11"
+      },
+      {
+        "role": "bot",
+        "text": "I've forwarded your message to the store owner—they will respond shortly.",
+        "status": "needs_owner_decision",
+        "quick_replies": [],
+        "modality": "voice",
+        "timestamp": "15:02:13"
+      },
+      {
+        "role": "user",
+        "text": "mujhe 2 kilo chawal dedo",
+        "status": null,
+        "quick_replies": [],
+        "modality": "text",
+        "timestamp": "15:03:52"
+      },
+      {
+        "role": "bot",
+        "text": "Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Kul: Rs 640.0",
+        "status": "new",
+        "quick_replies": [],
+        "modality": "text",
+        "timestamp": "15:03:57"
       }
     ]
   },
@@ -299,15 +397,160 @@
         }
       },
       "riskFlags": []
+    },
+    {
+      "callNumber": 3,
+      "timestamp": "15:02:11",
+      "model": "whisper-large-v3-turbo",
+      "area": "voice_stt",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "inputPreview": "Audio file: tmpsk1v7x01.ogg",
+      "outputPreview": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "fullOutput": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "pipelineSteps": [],
+      "extractedJson": null,
+      "riskFlags": []
+    },
+    {
+      "callNumber": 4,
+      "timestamp": "15:02:13",
+      "model": "openai/gpt-oss-120b",
+      "area": "extraction",
+      "inputTokens": 603,
+      "outputTokens": 240,
+      "totalTokens": 843,
+      "inputPreview": "Modality: voice | Detected Language: english (english) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"household\", \"",
+      "outputPreview": "{\"detected_language\":\"english\",\"intent\":\"complaint_or_other\",\"same_as_last\":false,\"items\":[],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shif",
+      "fullOutput": "{\"detected_language\":\"english\",\"intent\":\"complaint_or_other\",\"same_as_last\":false,\"items\":[],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shift\":null}}",
+      "pipelineSteps": [],
+      "extractedJson": null,
+      "riskFlags": []
+    },
+    {
+      "callNumber": 5,
+      "timestamp": "15:02:13",
+      "model": "deterministic-pipeline",
+      "area": "pipeline_audit",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "inputPreview": "I have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "outputPreview": "I've forwarded your message to the store owner—they will respond shortly.",
+      "fullOutput": "I've forwarded your message to the store owner—they will respond shortly.",
+      "pipelineSteps": [
+        "ingest:voice",
+        "lang:english",
+        "reply:english",
+        "structured_json_extraction",
+        "outcome:needs_owner_decision"
+      ],
+      "extractedJson": {
+        "detected_language": "english",
+        "languages_detected": [
+          "english"
+        ],
+        "intent": "complaint_or_other",
+        "same_as_last": false,
+        "items": [],
+        "edit_action": {
+          "remove_items": [],
+          "set_quantities": [],
+          "delivery_shift": null
+        }
+      },
+      "riskFlags": [
+        "OUT_OF_SCOPE",
+        "complaint_or_out_of_scope"
+      ]
+    },
+    {
+      "callNumber": 6,
+      "timestamp": "15:03:54",
+      "model": "openai/gpt-oss-120b",
+      "area": "extraction",
+      "inputTokens": 589,
+      "outputTokens": 329,
+      "totalTokens": 918,
+      "inputPreview": "Modality: text | Detected Language: roman_urdu (roman_urdu) | Phone: +92-300-5550192 | Customer: {\"name\": \"Tariq Mahmood\", \"type\": \"househol",
+      "outputPreview": "{\"detected_language\":\"roman_urdu\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"rice\",\"quantity\":2,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.98,\"raw",
+      "fullOutput": "{\"detected_language\":\"roman_urdu\",\"intent\":\"new_order\",\"same_as_last\":false,\"items\":[{\"item\":\"rice\",\"quantity\":2,\"unit\":\"kg\",\"brand\":null,\"confidence\":0.98,\"raw_phrase\":\"2 kilo chawal\",\"use_last_brand\":false}],\"edit_action\":{\"remove_items\":[],\"set_quantities\":[],\"delivery_shift\":null}}",
+      "pipelineSteps": [],
+      "extractedJson": null,
+      "riskFlags": []
+    },
+    {
+      "callNumber": 7,
+      "timestamp": "15:03:57",
+      "model": "openai/gpt-oss-120b",
+      "area": "reply_localization",
+      "inputTokens": 217,
+      "outputTokens": 302,
+      "totalTokens": 519,
+      "inputPreview": "{\"reply\": \"Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Total: Rs 640.0\", \"quick_replies\": []}",
+      "outputPreview": "{\"reply\":\"Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Kul: Rs 640.0\",\"quick_replies\":[]}",
+      "fullOutput": "{\"reply\":\"Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Kul: Rs 640.0\",\"quick_replies\":[]}",
+      "pipelineSteps": [],
+      "extractedJson": null,
+      "riskFlags": []
+    },
+    {
+      "callNumber": 8,
+      "timestamp": "15:03:57",
+      "model": "deterministic-pipeline",
+      "area": "pipeline_audit",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "inputPreview": "mujhe 2 kilo chawal dedo",
+      "outputPreview": "Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Kul: Rs 640.0",
+      "fullOutput": "Order #ORD-102 (Tariq Mahmood): 2 kg Super Kernel Basmati Rice = Rs 640.0 | Kul: Rs 640.0",
+      "pipelineSteps": [
+        "ingest:text",
+        "lang:roman_urdu",
+        "reply:roman_urdu",
+        "structured_json_extraction",
+        "outcome:new"
+      ],
+      "extractedJson": {
+        "detected_language": "roman_urdu",
+        "languages_detected": [
+          "roman_urdu"
+        ],
+        "intent": "new_order",
+        "same_as_last": false,
+        "items": [
+          {
+            "item": "rice",
+            "quantity": 2,
+            "unit": "kg",
+            "brand": null,
+            "confidence": 0.98,
+            "raw_phrase": "2 kilo chawal",
+            "use_last_brand": false
+          }
+        ],
+        "edit_action": {
+          "remove_items": [],
+          "set_quantities": [],
+          "delivery_shift": null
+        }
+      },
+      "riskFlags": []
     }
   ],
   "recent_fingerprints": [
     {
-      "key": "+92-300-5550192::hi i want 2 kg rice",
-      "ts": 1796464562.1718717
+      "key": "+92-300-5550192::i have 5 kg, 2 kg, 1 kg, 1 kg, 1 kg, 1 kg.",
+      "ts": 1796464931.3947897
+    },
+    {
+      "key": "+92-300-5550192::mujhe 2 kilo chawal dedo",
+      "ts": 1796465032.232924
     }
   ],
-  "full_run_tokens": 752,
+  "full_run_tokens": 3032,
   "latest_update_tokens": 0,
-  "order_counter": 101
+  "order_counter": 102
 }
